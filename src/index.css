@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #05060d;
+  color: #d8e6ff;
+  overflow: hidden;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  -webkit-font-smoothing: antialiased;
+  /* Phones: no pull-to-refresh, no grey tap flash, no long-press callout. */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+/* Keeps HUD and touch controls clear of notches and rounded corners. */
+.safe-area {
+  position: absolute;
+  top: env(safe-area-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: env(safe-area-inset-left, 0px);
+}
+
+@layer components {
+  .panel {
+    @apply rounded-md border border-neon-cyan/30 bg-panel backdrop-blur-md shadow-neon;
+  }
+  .btn {
+    @apply relative select-none border border-neon-cyan/40 bg-neon-cyan/5 px-5 py-2.5 font-display text-sm uppercase tracking-[0.2em] text-neon-cyan transition
+      hover:border-neon-cyan hover:bg-neon-cyan/15 hover:shadow-neon focus:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan
+      disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-neon-cyan/5 disabled:hover:shadow-none;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .btn-magenta {
+    @apply border-neon-magenta/50 bg-neon-magenta/5 text-neon-magenta hover:border-neon-magenta hover:bg-neon-magenta/15 hover:shadow-magenta;
+  }
+  .btn-ghost {
+    @apply border-white/15 bg-transparent text-white/70 hover:border-white/40 hover:bg-white/5 hover:shadow-none;
+  }
+  .label {
+    @apply font-display text-[10px] uppercase tracking-[0.3em] text-neon-cyan/70;
+  }
+  .glitch {
+    text-shadow: 2px 0 rgba(255, 43, 214, 0.7), -2px 0 rgba(34, 228, 255, 0.7);
+  }
+}
+
+.scanlines::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+}
+
+.vignette::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.65) 100%);
+}
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: 0.4; }
+  94% { opacity: 1; }
+  97% { opacity: 0.7; }
+}
+.flicker {
+  animation: flicker 5s infinite;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.rise {
+  animation: rise 0.35s ease-out both;
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(34, 228, 255, 0.5); }
+  100% { box-shadow: 0 0 0 10px rgba(34, 228, 255, 0); }
+}
+
+input[type='range'] {
+  accent-color: #22e4ff;
+}
