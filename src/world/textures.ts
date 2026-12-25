@@ -126,3 +126,58 @@ export function paperTexture(lines: string[], ink = '#1a1a22'): CanvasTexture {
   cache.set(key, t)
   return t
 }
+
+/** Glowing grid lines on a dark ground (cyberspace floors, tech panels). Use as map and/or emissiveMap. */
+export function gridTexture(line = '#22e4ff', bg = '#000000', cells = 4, repeat = 8, width = 3): CanvasTexture {
+  const key = `g|${line}|${bg}|${cells}|${repeat}|${width}`
+  const hit = cache.get(key)
+  if (hit) return hit
+  const [c, g] = canvas(256, 256)
+  g.fillStyle = bg
+  g.fillRect(0, 0, 256, 256)
+  g.strokeStyle = line
+  g.shadowColor = line
+  g.shadowBlur = 6
+  const step = 256 / cells
+  for (let i = 0; i <= cells; i++) {
+    g.lineWidth = i === 0 || i === cells ? width : Math.max(1, width - 2)
+    g.beginPath()
+    g.moveTo(i * step, 0)
+    g.lineTo(i * step, 256)
+    g.moveTo(0, i * step)
+    g.lineTo(256, i * step)
+    g.stroke()
+  }
+  const t = new CanvasTexture(c)
+  t.wrapS = t.wrapT = RepeatWrapping
+  t.repeat.set(repeat, repeat)
+  t.colorSpace = SRGBColorSpace
+  t.anisotropy = 4
+  cache.set(key, t)
+  return t
+}
+
+/** Large centred glowing word on black (holographic logos; use with additive blending). */
+export function logoTexture(text: string, color = '#3aa8ff', sub?: string): CanvasTexture {
+  const key = `l|${text}|${color}|${sub}`
+  const hit = cache.get(key)
+  if (hit) return hit
+  const [c, g] = canvas(512, 256)
+  g.fillStyle = '#000'
+  g.fillRect(0, 0, 512, 256)
+  g.fillStyle = color
+  g.shadowColor = color
+  g.shadowBlur = 18
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.font = 'bold 76px monospace'
+  g.fillText(text, 256, sub ? 110 : 128)
+  if (sub) {
+    g.font = '24px monospace'
+    g.fillText(sub, 256, 185)
+  }
+  const t = new CanvasTexture(c)
+  t.colorSpace = SRGBColorSpace
+  cache.set(key, t)
+  return t
+}

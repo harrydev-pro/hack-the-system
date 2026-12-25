@@ -22,6 +22,7 @@ export function ResultsScreen() {
   const nextId = m.unlocks[0]
   const next = nextId ? getMission(nextId) : undefined
   const nextAvailable = !!next && !!save?.unlockedMissions.includes(next.id)
+  const ending = o.success && m.endings ? m.endings[save?.decisions['ending'] ?? ''] : undefined
 
   return (
     <div className="flex h-full w-full items-center justify-center overflow-y-auto px-4 py-8">
@@ -33,6 +34,18 @@ export function ResultsScreen() {
           {o.success ? 'MISSION COMPLETE' : 'MISSION FAILED'}
         </h1>
         {!o.success && <p className="mt-2 text-sm text-white/70">{FAIL_TEXT[o.failReason ?? 'objective'] ?? FAIL_TEXT.objective} Your campaign progress is safe.</p>}
+
+        {ending && (
+          <div className="mt-5 border-l-2 border-neon-magenta bg-neon-magenta/5 px-4 py-3">
+            <div className="label text-neon-magenta">Ending</div>
+            <div className="font-display text-2xl font-black tracking-[0.2em] text-white">{ending.title}</div>
+            {ending.epilogue.map((l, i) => (
+              <p key={i} className="mt-2 text-sm leading-relaxed text-white/75">
+                {l}
+              </p>
+            ))}
+          </div>
+        )}
 
         {o.success && o.score && (
           <div className="mt-4 flex items-center gap-4">

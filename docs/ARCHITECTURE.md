@@ -19,21 +19,58 @@
 A mission (`src/game/missions/types.ts`) declares:
 
 - `objectives` — ids, text, optional `target` count, `requires` (prerequisite objectives), `onComplete` effects.
-- `interactions` — for each environment object id, a list of scripts. The **first script whose `when` condition matches** runs (conditions check completed objectives and flags). If none match, the environment default in `environmentDefaults.ts` runs.
-- `effects` — `complete`, `progress` (counted by unique key), `dialogue`, `document`, `puzzle`, `toast`, `workstation`, `setFlag`, `toggleFlag`, `sfx`.
-- `spawns` — mission-only props the environment should show (e.g. clue notes).
-- `puzzles` — puzzle definitions referenced by `puzzle` effects.
+- `interactions` — for each environment object id, a list of scripts. The **first script whose `when` condition matches** runs. Conditions check completed objectives, flags and saved story `decisions`. If none match, the environment default in `environmentDefaults.ts` runs.
+- `effects`:
+  - `complete`, and `progress` (counted by unique key)
+  - `dialogue`, `document`, `toast`, `workstation`, `sfx`
+  - `puzzle`: optional `objective` to complete and `onSolved` effects
+  - `setFlag`, `toggleFlag`
+  - `choice`: a story decision; see below
+- `spawns`: mission-only props the environment should show (clue notes, `evidence-1..6`, the vault `firewall`).
+- `initialFlags`: flags set at mission start, e.g. `lockdown` or `aura-awake`.
+- `music`: `explore` (default) or `tension`.
+- `puzzles`: puzzle definitions referenced by `puzzle` effects.
+- `debriefVariants`: extra debrief lines, added when their condition (usually a past decision) matches.
+- `endings`: Mission 20 only. Maps the `ending` decision to the title and epilogue on the results screen.
 
 The mission completes when every non-optional objective is done; then the `debrief` dialogue plays and the results screen opens.
 
 It fails when the mission timer runs out, when a puzzle runs out of attempts or time, or when the player abandons it. Failure never removes campaign progress.
 
+### Where missions live
+
+- Missions 1–2 are in `catalog.ts`.
+- Missions 3–20 are in `chapter1.ts`, `chapter2.ts` and `chapter3.ts`, each with its documents.
+- `builders.ts` has helpers that only build plain data: `puzzleStation`, `action`, `evidence`, `read`, `exitStation`, `puzzle`, `keywordAlphabet`.
+
+### Stations
+
+The Hideout has its own objects: `workstation`, `laptop`, `comm-device`, `note-1..5` and others. The four facility environments share one station contract:
+
+- **Stations:** `terminal-1..4`, `centerpiece`, `archive`, `comm`, `exit`, and `evidence-1..6` (shown only when listed in `spawns`).
+- **Flags they react to:**
+  - `solved-terminal-N`: the terminal turns green.
+  - `exit-open`, `lockdown`, `aura-awake`, `read-evidence-N`.
+  - `firewall-down`: Digital Vault only.
+
+Because of this contract, a mission can move to another environment by changing one field.
+
+### Story decisions
+
+A `choice` effect opens `ui/hud/ChoiceBox.tsx` once any queued dialogue has finished. The player selects an option and confirms it, so a stray tap never commits. The chosen option id is saved to `save.decisions[decision]` through `recordDecision`, then the option's effects run.
+
+| Decision | Values |
+| --- | --- |
+| `m13.trust` | `nyx`, `marcus` |
+| `m18.elias` | `expose`, `confront`, `silence` |
+| `ending` | `liberation`, `shadow`, `rebirth` |
+
 ### Adding a mission
 
-1. Add a `MissionDefinition` to `catalog.ts` (or replace the stub with the same id) and set `playable: true`.
-2. Use object ids the environment already exposes, or add new `<Interactable id="…">` props to the environment.
-3. Add any documents to `documents.ts`.
-4. Run `npm test`. The catalog test checks that every objective and puzzle a script references exists.
+1. Add a `MissionDefinition` to a chapter file and include it in that chapter's export.
+2. Use station ids the environment already exposes.
+3. Put its documents in the same chapter file.
+4. Run `npm test`. `missions.test.ts` checks every reference (objectives, puzzles, documents, station ids, spawned evidence). It then **plays the mission** with the engine's rules, once for each choice option, and checks every puzzle's answer: unique password codes, cipher round-trips, route budgets within 2 moves of the best path, solvable circuits.
 
 ## Puzzles
 
@@ -43,6 +80,8 @@ Each puzzle kind needs:
 
 1. A config variant in `PuzzleConfig` (`game/puzzles/types.ts`).
 2. Pure logic in `game/puzzles/<kind>.ts`, with tests proving solvability. For example, Mission 2's password test asserts exactly one solution: `5493`.
+
+Kinds: `symbol-match`, `password-logic`, `cipher`, `pipes`, `route`, `sequence`, `recall`, `deduction`, `timeline`, `data-audit`, `ai-predict`, `logic-gates`. Their config shapes are documented in `game/puzzles/types.ts`. Generated puzzles (pipes, recall, AI predict, timeline shuffle) are seeded, so a mission is the same every time it is played.
 3. A UI component registered in `COMPONENTS` in `ui/puzzles/PuzzleHost.tsx`. It receives `{ def, api }` and calls `api.reportMistake()`, `api.reportCorrect()` and `api.solve()`.
 
 ## Scoring

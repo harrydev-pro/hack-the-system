@@ -1,3 +1,7 @@
+import { CHAPTER1_DOCS } from './chapter1'
+import { CHAPTER2_DOCS } from './chapter2'
+import { CHAPTER3_DOCS } from './chapter3'
+
 export interface GameDocument {
   id: string
   title: string
@@ -6,7 +10,7 @@ export interface GameDocument {
 }
 
 /** In-world documents. All content is fictional. */
-export const DOCUMENTS: Record<string, GameDocument> = {
+const BASE_DOCUMENTS: Record<string, GameDocument> = {
   'ghost-records': {
     id: 'ghost-records',
     title: 'Personal Records — Operative File',
@@ -64,3 +68,5 @@ export const DOCUMENTS: Record<string, GameDocument> = {
       'The second digit is the number of power switches on this panel, plus one.',
   },
 }
+
+export const DOCUMENTS: Record<string, GameDocument> = { ...BASE_DOCUMENTS, ...CHAPTER1_DOCS, ...CHAPTER2_DOCS, ...CHAPTER3_DOCS }

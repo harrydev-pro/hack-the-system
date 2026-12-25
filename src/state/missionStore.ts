@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { DialogueLine } from '../core/types'
 import { getMission } from '../game/missions/catalog'
 import { ENVIRONMENT_DEFAULTS } from '../game/missions/environmentDefaults'
-import type { Condition, Effect, InteractionScript, MissionDefinition } from '../game/missions/types'
+import type { ChoiceOption, Condition, Effect, InteractionScript, MissionDefinition } from '../game/missions/types'
 import { scoreMission } from '../game/progression/scoring'
 import type { PuzzleResult } from '../game/puzzles/types'
 import { services } from '../services'
@@ -31,9 +31,11 @@ interface MissionState {
   paused: boolean
   dialogue: DialogueLine[]
   document: string | null
-  puzzle: { id: string; objective?: string } | null
+  puzzle: { id: string; objective?: string; onSolved?: Effect[] } | null
   workstationOpen: boolean
   focus: { id: string; label: string } | null
+  /** Open story decision, shown once dialogue has finished. */
+  choice: { decision: string; prompt: string; options: ChoiceOption[] } | null
   mistakes: number
   correct: number
   hintLevels: number[]
@@ -48,8 +50,9 @@ interface MissionState {
   interact: (objectId: string) => void
   advanceDialogue: () => void
   closeDocument: () => void
+  choose: (optionId: string) => void
   closeWorkstation: () => void
-  openPuzzle: (puzzleId: string, objective?: string) => void
+  openPuzzle: (puzzleId: string, objective?: string, onSolved?: Effect[]) => void
   finishPuzzle: (r: PuzzleResult) => void
   fail: (reason: 'timer' | 'attempts' | 'abandoned' | 'objective') => void
   isAvailable: (objectiveId: string) => boolean
@@ -67,6 +70,7 @@ const initial = {
   puzzle: null,
   workstationOpen: false,
   focus: null,
+  choice: null,
   mistakes: 0,
   correct: 0,
   hintLevels: [],
@@ -75,7 +79,7 @@ const initial = {
 
 /** True while any overlay owns the mouse (pointer lock released, movement frozen). */
 export function isUiBlocking(s: MissionState): boolean {
-  return s.status !== 'active' || s.paused || s.dialogue.length > 0 || !!s.document || !!s.puzzle || s.workstationOpen
+  return s.status !== 'active' || s.paused || s.dialogue.length > 0 || !!s.document || !!s.puzzle || s.workstationOpen || !!s.choice
 }
 
 export const useMission = create<MissionState>((set, get) => {
@@ -90,8 +94,15 @@ export const useMission = create<MissionState>((set, get) => {
       (c.done ?? []).every(done) &&
       (c.notDone ?? []).every((id) => !done(id)) &&
       (c.flags ?? []).every((f) => flags.includes(f)) &&
-      (c.notFlags ?? []).every((f) => !flags.includes(f))
+      (c.notFlags ?? []).every((f) => !flags.includes(f)) &&
+      decisionsMatch(c.decisions)
     )
+  }
+
+  const decisionsMatch = (want: Record<string, string> | undefined): boolean => {
+    if (!want) return true
+    const saved = useGame.getState().save?.decisions ?? {}
+    return Object.entries(want).every(([k, v]) => saved[k] === v)
   }
 
   const scriptFor = (objectId: string): InteractionScript | null => {
@@ -109,7 +120,8 @@ export const useMission = create<MissionState>((set, get) => {
     if (!allDone) return
     set({ pendingComplete: true })
     services.audio.playSfx('success')
-    if (m.debrief.length) set({ dialogue: [...get().dialogue, ...m.debrief] })
+    const debrief = [...m.debrief, ...(m.debriefVariants ?? []).filter((v) => matches(v.when)).flatMap((v) => v.lines)]
+    if (debrief.length) set({ dialogue: [...get().dialogue, ...debrief] })
     else finish(true)
   }
 
@@ -149,7 +161,7 @@ export const useMission = create<MissionState>((set, get) => {
           services.audio.playSfx('interact')
           break
         case 'puzzle':
-          get().openPuzzle(e.puzzleId, e.objective)
+          get().openPuzzle(e.puzzleId, e.objective, e.onSolved)
           break
         case 'toast':
           useUi.getState().pushToast(e.text)
@@ -166,6 +178,10 @@ export const useMission = create<MissionState>((set, get) => {
           break
         case 'sfx':
           services.audio.playSfx(e.id)
+          break
+        case 'choice':
+          set({ choice: { decision: e.decision, prompt: e.prompt, options: e.options } })
+          services.audio.playSfx('notify')
           break
       }
     }
@@ -190,7 +206,7 @@ export const useMission = create<MissionState>((set, get) => {
           !useGame.getState().save?.missions[m.id]?.completed,
         )
       : null
-    set({ status: success ? 'complete' : 'failed', puzzle: null, workstationOpen: false, document: null, dialogue: [] })
+    set({ status: success ? 'complete' : 'failed', puzzle: null, workstationOpen: false, document: null, dialogue: [], choice: null })
     if (!success) services.audio.playSfx('alarm')
     useGame.getState().applyOutcome(
       { missionId: m.id, success, failReason, timeMs: s.elapsedMs, mistakes: s.mistakes, hintsUsed: s.hintLevels.length, score },
@@ -209,7 +225,7 @@ export const useMission = create<MissionState>((set, get) => {
       if (!mission) return
       const objectives: Record<string, ObjectiveState> = {}
       for (const o of mission.objectives) objectives[o.id] = { done: false, keys: [] }
-      const flags = mission.spawns.includes('power-on') ? ['sw1', 'sw2', 'sw3', 'ws-emergency'] : []
+      const flags = [...(mission.spawns.includes('power-on') ? ['sw1', 'sw2', 'sw3', 'ws-emergency'] : []), ...(mission.initialFlags ?? [])]
       precise = 0
       set({ ...initial, mission, objectives, flags, status: 'briefing', dialogue: [...mission.briefing] })
       services.audio.playSfx('comm')
@@ -259,11 +275,21 @@ export const useMission = create<MissionState>((set, get) => {
     },
 
     closeDocument: () => set({ document: null }),
+
+    choose: (optionId) => {
+      const c = get().choice
+      const opt = c?.options.find((o) => o.id === optionId)
+      if (!c || !opt) return
+      useGame.getState().recordDecision(c.decision, opt.id)
+      set({ choice: null })
+      services.audio.playSfx('success')
+      run(opt.effects)
+    },
     closeWorkstation: () => set({ workstationOpen: false }),
 
-    openPuzzle: (puzzleId, objective) => {
+    openPuzzle: (puzzleId, objective, onSolved) => {
       if (!get().mission?.puzzles[puzzleId]) return
-      set({ puzzle: { id: puzzleId, objective }, workstationOpen: false })
+      set({ puzzle: { id: puzzleId, objective, onSolved }, workstationOpen: false })
       services.audio.playSfx('interact')
     },
 
@@ -278,6 +304,7 @@ export const useMission = create<MissionState>((set, get) => {
         const save = useGame.getState().save
         if (save) useGame.setState({ save: { ...save, stats: { ...save.stats, puzzlesSolved: save.stats.puzzlesSolved + 1 } } })
         if (p?.objective) completeObjective(p.objective)
+        if (p?.onSolved) run(p.onSolved)
       } else if (r.failReason === 'abandoned') {
         useUi.getState().pushToast('Puzzle closed. Progress on it was discarded.', 'warn')
       } else {

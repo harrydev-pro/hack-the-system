@@ -4,13 +4,33 @@ import { services } from '../../services'
 import { useMission } from '../../state/missionStore'
 import { Button } from '../common/Button'
 import { fmtTime } from '../common/format'
+import { AiPredictPuzzle } from './AiPredictPuzzle'
+import { CipherPuzzle } from './CipherPuzzle'
+import { DataAuditPuzzle } from './DataAuditPuzzle'
+import { DeductionPuzzle } from './DeductionPuzzle'
+import { LogicGatesPuzzle } from './LogicGatesPuzzle'
 import { PasswordLogicPuzzle } from './PasswordLogicPuzzle'
+import { PipesPuzzle } from './PipesPuzzle'
+import { RecallPuzzle } from './RecallPuzzle'
+import { RoutePuzzle } from './RoutePuzzle'
+import { SequencePuzzle } from './SequencePuzzle'
 import { SymbolMatchPuzzle } from './SymbolMatchPuzzle'
+import { TimelinePuzzle } from './TimelinePuzzle'
 
 /** Registry: puzzle kind → UI. Add a new category by adding its logic module + component here. */
 const COMPONENTS: Record<PuzzleKind, (p: { def: PuzzleDefinition; api: PuzzleApi }) => JSX.Element> = {
   'symbol-match': SymbolMatchPuzzle,
   'password-logic': PasswordLogicPuzzle,
+  cipher: CipherPuzzle,
+  pipes: PipesPuzzle,
+  route: RoutePuzzle,
+  sequence: SequencePuzzle,
+  recall: RecallPuzzle,
+  deduction: DeductionPuzzle,
+  timeline: TimelinePuzzle,
+  'data-audit': DataAuditPuzzle,
+  'ai-predict': AiPredictPuzzle,
+  'logic-gates': LogicGatesPuzzle,
 }
 
 /**

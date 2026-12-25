@@ -1,26 +1,59 @@
-import { Canvas } from '@react-three/fiber'
-import { Suspense, useEffect } from 'react'
-import { ACESFilmicToneMapping, FogExp2 } from 'three'
-import { PlayerController } from '../engine/PlayerController'
+import { Canvas, useThree } from '@react-three/fiber'
+import { Suspense, useEffect, type ComponentType } from 'react'
+import { ACESFilmicToneMapping, Color, FogExp2 } from 'three'
+import type { EnvironmentId, GraphicsQuality } from '../core/types'
+import { PlayerController, type Spawn } from '../engine/PlayerController'
 import { services } from '../services'
 import { useGame } from '../state/gameStore'
 import { useMission } from '../state/missionStore'
+import { CORE_SPAWN, Core } from './environments/Core'
+import { CORPORATE_SPAWN, Corporate } from './environments/Corporate'
+import { DIGITAL_VAULT_SPAWN, DigitalVault } from './environments/DigitalVault'
 import { HIDEOUT_SPAWN, Hideout } from './environments/Hideout'
+import { PHANTOM_HQ_SPAWN, PhantomHQ } from './environments/PhantomHQ'
+
+interface EnvEntry {
+  Component: ComponentType<{ quality: GraphicsQuality }>
+  spawn: Spawn
+  /** Fog / clear colour and FogExp2 density. */
+  fog: [string, number]
+}
+
+const ENVIRONMENTS: Record<EnvironmentId, EnvEntry> = {
+  hideout: { Component: Hideout, spawn: HIDEOUT_SPAWN, fog: ['#070912', 0.02] },
+  'phantom-hq': { Component: PhantomHQ, spawn: PHANTOM_HQ_SPAWN, fog: ['#0b0a0b', 0.02] },
+  'digital-vault': { Component: DigitalVault, spawn: DIGITAL_VAULT_SPAWN, fog: ['#02030b', 0.012] },
+  corporate: { Component: Corporate, spawn: CORPORATE_SPAWN, fog: ['#0d1422', 0.012] },
+  core: { Component: Core, spawn: CORE_SPAWN, fog: ['#0a0410', 0.016] },
+}
+
+/** Keeps scene fog and the clear colour in step with the environment. */
+function EnvFog({ color, density }: { color: string; density: number }) {
+  const { scene, gl } = useThree()
+  useEffect(() => {
+    scene.fog = new FogExp2(color, density)
+    scene.background = new Color(color)
+    gl.setClearColor(color)
+  }, [scene, gl, color, density])
+  return null
+}
 
 /** Mounts the 3D world for the active mission's environment. */
 export function GameScene() {
   const env = useMission((s) => s.mission?.environment)
   const quality = useGame((s) => s.settings.graphics)
   const dpr: [number, number] = quality === 'low' ? [0.75, 1] : quality === 'medium' ? [1, 1.25] : [1, 2]
+  const music = useMission((s) => s.mission?.music ?? 'explore')
+  const entry = env ? ENVIRONMENTS[env] : undefined
 
   useEffect(() => {
     services.audio.startAmbience(env ?? 'hideout')
-    services.audio.startMusic('explore')
+    services.audio.startMusic(music)
     return () => {
       services.audio.stopAmbience()
       services.audio.stopMusic()
     }
-  }, [env])
+  }, [env, music])
 
   return (
     <Canvas
@@ -38,11 +71,13 @@ export function GameScene() {
       style={{ position: 'absolute', inset: 0, background: '#05060d' }}
     >
       <Suspense fallback={null}>
-        {env === 'hideout' && (
-          <>
-            <Hideout quality={quality} />
-            <PlayerController spawn={HIDEOUT_SPAWN} />
-          </>
+        {entry && (
+          // Keyed by environment so switching remounts the world and re-runs the spawn.
+          <group key={env}>
+            <EnvFog color={entry.fog[0]} density={entry.fog[1]} />
+            <entry.Component quality={quality} />
+            <PlayerController spawn={entry.spawn} />
+          </group>
         )}
       </Suspense>
     </Canvas>

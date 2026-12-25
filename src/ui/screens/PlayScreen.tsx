@@ -3,6 +3,7 @@ import { useIsPortrait, useIsTouch } from '../../engine/device'
 import { useGame } from '../../state/gameStore'
 import { useMission } from '../../state/missionStore'
 import { GameScene } from '../../world/GameScene'
+import { ChoiceBox } from '../hud/ChoiceBox'
 import { DialogueBox } from '../hud/DialogueBox'
 import { DocumentViewer } from '../hud/DocumentViewer'
 import { Hud } from '../hud/Hud'
@@ -42,6 +43,7 @@ export default function PlayScreen() {
       <PuzzleHost />
       <PauseMenu />
       <DialogueBox />
+      <ChoiceBox />
       {touch && portrait && <RotatePrompt />}
     </div>
   )

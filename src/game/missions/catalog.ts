@@ -1,5 +1,7 @@
-import type { ChapterId, Difficulty, EnvironmentId } from '../../core/types'
-import type { PuzzleCategory } from '../puzzles/types'
+import type { ChapterId } from '../../core/types'
+import { CHAPTER1 } from './chapter1'
+import { CHAPTER2 } from './chapter2'
+import { CHAPTER3 } from './chapter3'
 import type { MissionDefinition } from './types'
 
 const explore = (key: string, doc: string) => [
@@ -274,55 +276,7 @@ const m02: MissionDefinition = {
   unlocks: ['m03'],
 }
 
-/* ─────────────── Missions 3–20: catalogued now, gameplay delivered in later build stages ─────────────── */
-type Stub = [number, ChapterId, string, EnvironmentId, Difficulty, number, number, PuzzleCategory[], string, string[]]
-
-const STUBS: Stub[] = [
-  [3, 1, 'The Lost Message', 'hideout', 'beginner', 175, 100, ['cryptography'], 'Locate an encrypted NOVACORE message, identify the cipher, and decode it.', ['Locate encrypted information', 'Identify the encryption method', 'Decode the message', 'Submit the result']],
-  [4, 1, 'The Digital Path', 'digital-vault', 'intermediate', 200, 125, ['network'], 'Enter the Digital Vault and rotate path tiles to connect the nodes.', ['Enter the Digital Vault', 'Rotate path tiles', 'Connect start and destination nodes']],
-  [5, 1, 'The Hidden Archive', 'hideout', 'intermediate', 250, 150, ['investigation'], 'Collect evidence, reconstruct a timeline, and discover AURA.', ['Investigate documents', 'Collect evidence', 'Connect related clues', 'Reconstruct the timeline', 'Discover AURA']],
-  [6, 2, 'Ghost Signal', 'phantom-hq', 'intermediate', 275, 175, ['pattern', 'data'], 'Analyse incoming signals, strip the noise, and match frequencies.', ['Analyse incoming signals', 'Remove noise', 'Identify repeated patterns', 'Match frequencies']],
-  [7, 2, 'The Firewall', 'digital-vault', 'intermediate', 300, 200, ['pattern', 'password'], 'Break a firewall built from sequences, symbols, and logic gates.', ['Solve number sequences', 'Resolve symbol relationships', 'Pass the logic challenge']],
-  [8, 2, 'The Memory Fragments', 'digital-vault', 'intermediate', 325, 225, ['memory'], 'Observe and reproduce increasingly difficult symbol sequences.', ['Observe the fragment', 'Reproduce each sequence']],
-  [9, 2, 'The False Identity', 'phantom-hq', 'advanced', 350, 250, ['investigation'], 'Compare five employee profiles and expose the informant.', ['Investigate five profiles', 'Compare statements', 'Identify contradictions', 'Expose the informant']],
-  [10, 2, 'The Network Maze', 'digital-vault', 'advanced', 375, 275, ['network'], 'Plan routes through a maze of blocked paths and movement restrictions.', ['Plan the route', 'Avoid blocked paths', 'Reach the exit node']],
-  [11, 2, 'The Data Collision', 'corporate', 'advanced', 400, 300, ['data'], 'Compare datasets, detect altered values, and reconstruct missing data.', ['Compare datasets', 'Detect altered values', 'Reconstruct missing information']],
-  [12, 2, 'The Ghost Protocol', 'corporate', 'advanced', 500, 400, ['cryptography', 'password', 'network', 'investigation'], 'A four-stage operation — and proof the Network may be compromised.', ['Break the cipher', 'Solve the logic challenge', 'Route the network', 'Find the hidden key']],
-  [13, 3, 'The Broken Trust', 'phantom-hq', 'advanced', 450, 350, ['investigation'], 'Review security records and decide whom to trust.', ['Investigate security records', 'Review communication logs', 'Flag suspicious activity', 'Decide whom to trust']],
-  [14, 3, 'The Silent Server', 'corporate', 'advanced', 475, 375, ['pattern', 'network'], 'Escape a server facility under simulated lockdown.', ['Explore the server facility', 'Find the terminals', 'Solve the environmental puzzles', 'Escape the lockdown']],
-  [15, 3, 'The Encryption Chamber', 'digital-vault', 'expert', 500, 425, ['cryptography'], 'Multilayer substitution, binary, Caesar, and modular puzzles.', ['Solve every encryption layer']],
-  [16, 3, 'The AI Trap', 'core', 'expert', 550, 450, ['ai-simulation'], 'Predict AURA-generated sequences as the difficulty adapts.', ['Predict AURA sequences']],
-  [17, 3, 'The Core Access', 'core', 'expert', 600, 500, ['password', 'network', 'cryptography'], 'Clear three access modules to reach the Core.', ['Logic module', 'Routing module', 'Decoding module']],
-  [18, 3, 'The Phantom Betrayal', 'phantom-hq', 'expert', 650, 550, ['investigation'], 'Identify the compromised contact and make a story-changing decision.', ['Investigate communication records', 'Identify the compromised contact', 'Make your decision']],
-  [19, 3, 'The Last Firewall', 'core', 'expert', 800, 700, ['pattern', 'cryptography', 'network', 'password'], 'Four boss stages while AURA rewrites the rules.', ['Pattern stage', 'Encryption stage', 'Network stage', 'Logic stage']],
-  [20, 3, 'System Overlord', 'core', 'expert', 1500, 1000, ['ai-simulation', 'cryptography', 'network', 'investigation'], 'The final challenge. Liberation, Shadow, or Rebirth.', ['Complete the final challenge', 'Make the final decision']],
-]
-
-const stubs: MissionDefinition[] = STUBS.map(([n, chapter, title, environment, difficulty, xp, credits, categories, summary, objs]) => {
-  const id = `m${String(n).padStart(2, '0')}`
-  return {
-    id,
-    number: n,
-    chapter,
-    title,
-    environment,
-    difficulty,
-    summary,
-    rewards: { xp, credits },
-    parTimeSec: 300,
-    playable: false,
-    categories,
-    briefing: [],
-    debrief: [],
-    objectives: objs.map((text, i) => ({ id: `o${i + 1}`, text })),
-    interactions: {},
-    spawns: [],
-    puzzles: {},
-    unlocks: n < 20 ? [`m${String(n + 1).padStart(2, '0')}`] : [],
-  }
-})
-
-export const MISSIONS: MissionDefinition[] = [m01, m02, ...stubs]
+export const MISSIONS: MissionDefinition[] = [m01, m02, ...CHAPTER1, ...CHAPTER2, ...CHAPTER3]
 
 export const CHAPTERS: Record<ChapterId, { title: string; difficulty: string }> = {
   1: { title: 'The Awakening', difficulty: 'Beginner → Intermediate' },

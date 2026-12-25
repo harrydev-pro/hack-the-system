@@ -14,19 +14,45 @@ A 3D first-person cyberpunk puzzle adventure for the browser. Year 2089: you are
 | Boot screen (WebGL check), main menu with 3D skyline backdrop | ✅ Done |
 | Local profiles (create, load, delete, reset), versioned + validated saves | ✅ Done |
 | First-person controller (mouse look, WASD, jump, collision, interaction ray) | ✅ Done |
-| The Hideout environment (rainy city view, workstation, locker, breakers, door) | ✅ Done |
+| Environments: The Hideout, Phantom HQ, Digital Vault, NOVACORE facility, The Core | ✅ Done |
 | Mission engine (objectives, conditions, dialogue, documents, timer, fail/retry) | ✅ Done |
 | Puzzle engine shell (instructions, timer, attempts, 3-level hints, scoring) | ✅ Done |
-| Puzzles: memory (symbol match), password logic | ✅ Done |
-| Missions 1–2 fully playable | ✅ Done |
+| 12 puzzle types covering all 8 categories (see below) | ✅ Done |
+| All 20 missions across 3 chapters, fully playable | ✅ Done |
 | Command Centre, Mission Select, Results (3 stars), Settings, Achievements, Credits | ✅ Done |
 | XP, credits, 7 ranks, 8 achievements | ✅ Done |
 | Phone and tablet support (touch joystick, look, JUMP/USE, rotate prompt, phone graphics defaults) | ✅ Done (tested in mobile emulation, not yet on a real phone) |
 | Original melodic electronic soundtrack, ambience and sound effects — all synthesised live, no audio files | ✅ Done |
-| Missions 3–20 | 📋 Catalogued (title, rewards, objectives) — gameplay in later stages |
-| Puzzle categories: cryptography, network, pattern, investigation, data, AI-simulation | 📋 Next |
-| Phantom HQ, Digital Vault, Corporate Facilities, The Core | 📋 Next |
-| Story decisions + three endings, cosmetics shop | 📋 Next (save format already stores decisions and cosmetics) |
+| Story decisions (Missions 13, 18, 20) and three endings: Liberation, Shadow, Rebirth | ✅ Done |
+| Cosmetics shop | 📋 Next (save format already stores cosmetics) |
+
+## Campaign
+
+| Chapter | Missions | Environments |
+| --- | --- | --- |
+| 1 · The Awakening | 1 First Contact · 2 The First Password · 3 The Lost Message · 4 The Digital Path · 5 The Hidden Archive | Hideout, Digital Vault, Phantom HQ |
+| 2 · Ghost in the Network | 6 Ghost Signal · 7 The Firewall · 8 The Memory Fragments · 9 The False Identity · 10 The Network Maze · 11 The Data Collision · 12 The Ghost Protocol | Phantom HQ, Digital Vault, NOVACORE facility |
+| 3 · System Overlord | 13 The Broken Trust · 14 The Silent Server · 15 The Encryption Chamber · 16 The AI Trap · 17 The Core Access · 18 The Phantom Betrayal · 19 The Last Firewall · 20 System Overlord | Phantom HQ, NOVACORE facility, Digital Vault, The Core |
+
+Mission 5 takes place at Phantom HQ rather than the Hideout, so the archive can be laid out as physical evidence.
+
+**Story decisions** are saved to the profile and change later dialogue:
+- Mission 13: trust Nyx or Marcus.
+- Mission 18: expose, confront or silence Director Elias.
+- Mission 20: the ending, which is Liberation, Shadow or Rebirth.
+
+### Puzzle types
+
+| Category | Puzzle types |
+| --- | --- |
+| Password | Logic lock (rule-based code), logic gates |
+| Cryptography | Cipher workbench: Caesar, Atbash, reverse, binary, modular (affine), keyword substitution, stackable |
+| Network | Pipe rotation, route planning (firewalls cost double, one-way nodes) |
+| Pattern | Sequence completion (numbers and symbols) |
+| Memory | Symbol pairs, sequence recall |
+| Investigation | Evidence deduction, timeline ordering |
+| Data | Data audit: flag altered values, rebuild missing ones |
+| AI simulation | Adaptive sequence prediction (rules get harder as you succeed) |
 
 ## Run it
 
@@ -48,7 +74,7 @@ Other scripts:
 | --- | --- |
 | `npm run build` | Type-check and build to `dist/` (static files — host anywhere) |
 | `npm run preview` | Serve the production build locally |
-| `npm test` | Unit tests (puzzle solvability, catalog integrity) |
+| `npm test` | Unit tests: puzzle logic, every puzzle answer, and a simulated playthrough of all 20 missions for every story choice |
 | `npm run typecheck` | TypeScript only |
 
 ## Controls
