@@ -52,7 +52,7 @@ export function CipherPuzzle({ def, api }: { def: PuzzleDefinition; api: PuzzleA
 
   return (
     <div className="space-y-4 short:space-y-2">
-      {clue && <p className="border-l-2 border-neon-magenta/60 pl-2 text-sm italic text-white/70">{clue}</p>}
+      {clue && <p className="border-l-2 border-neon-magenta/60 pl-2 text-sm italic text-white/70 short:text-xs">{clue}</p>}
       <div>
         <div className="label mb-1">Intercepted ciphertext</div>
         <div className="max-h-28 overflow-y-auto break-all border border-neon-cyan/30 bg-black/40 p-2 font-mono text-sm text-neon-cyan">{ciphertext}</div>
@@ -62,7 +62,7 @@ export function CipherPuzzle({ def, api }: { def: PuzzleDefinition; api: PuzzleA
         <div className="label mb-1">Add decode tool {stack.length >= MAX_TOOLS && <span className="text-neon-amber">(stack full)</span>}</div>
         <div className="flex flex-wrap gap-2">
           {CIPHER_METHODS.map((m) => (
-            <button key={m.method} onClick={() => add(m.method)} disabled={stack.length >= MAX_TOOLS} className="min-h-[40px] border border-neon-cyan/40 px-3 text-xs text-neon-cyan transition hover:bg-neon-cyan/10 disabled:opacity-30">
+            <button key={m.method} onClick={() => add(m.method)} disabled={stack.length >= MAX_TOOLS} className="min-h-[40px] border border-neon-cyan/40 px-3 text-xs text-neon-cyan short:min-h-[32px] transition hover:bg-neon-cyan/10 disabled:opacity-30">
               + {m.label}
             </button>
           ))}
@@ -98,7 +98,7 @@ export function CipherPuzzle({ def, api }: { def: PuzzleDefinition; api: PuzzleA
           onKeyDown={(e) => e.key === 'Enter' && submit()}
           placeholder="Type the decrypted message"
           aria-label="Decrypted message"
-          className="min-h-[44px] min-w-0 flex-1 border border-neon-cyan/40 bg-black/50 px-3 font-mono text-white outline-none focus:border-neon-cyan"
+          className="min-h-[44px] min-w-0 flex-1 border border-neon-cyan/40 short:min-h-[36px] bg-black/50 px-3 font-mono text-white outline-none focus:border-neon-cyan"
         />
         <Button onClick={submit} disabled={!answer.trim()}>
           Submit
@@ -157,7 +157,7 @@ export function Mini({ children, onClick, disabled, label, danger }: { children:
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`flex h-10 w-10 items-center justify-center border font-display transition disabled:opacity-25 ${danger ? 'border-neon-red/40 text-neon-red hover:bg-neon-red/10' : 'border-neon-cyan/40 text-neon-cyan hover:bg-neon-cyan/10'}`}
+      className={`flex h-10 w-10 items-center justify-center border font-display short:h-8 short:w-8 transition disabled:opacity-25 ${danger ? 'border-neon-red/40 text-neon-red hover:bg-neon-red/10' : 'border-neon-cyan/40 text-neon-cyan hover:bg-neon-cyan/10'}`}
     >
       {children}
     </button>

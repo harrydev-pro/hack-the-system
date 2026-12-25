@@ -27,9 +27,10 @@ export function LogicGatesPuzzle({ def, api }: { def: PuzzleDefinition; api: Puz
   }
 
   return (
-    <div>
-      <div className="label mb-2">Inputs</div>
-      <div className="flex flex-wrap gap-2">
+    // Phones in landscape: inputs and Transmit on the left, the circuit on the right.
+    <div className="short:grid short:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] short:items-start short:gap-x-5">
+      <div className="label mb-2 short:col-start-1 short:row-start-1 short:mb-1">Inputs</div>
+      <div className="flex flex-wrap gap-2 short:col-start-1 short:row-start-2">
         {cfg.inputs.map((n) => (
           <button
             key={n}
@@ -46,13 +47,13 @@ export function LogicGatesPuzzle({ def, api }: { def: PuzzleDefinition; api: Puz
         ))}
       </div>
       {hintInput && solution && (
-        <p className="mt-2 text-xs text-neon-amber">
+        <p className="mt-2 text-xs text-neon-amber short:col-start-1 short:row-start-3">
           Hint: input {hintInput} should be {bit(solution[hintInput])}.
         </p>
       )}
 
-      <div className="label mb-2 mt-4">Circuit</div>
-      <ul className="space-y-1 font-mono text-sm">
+      <div className="label mb-2 mt-4 short:col-start-2 short:row-start-1 short:mb-1 short:mt-0">Circuit</div>
+      <ul className="space-y-1 font-mono text-sm short:col-start-2 short:row-span-5 short:row-start-2 short:space-y-0.5 short:text-xs">
         {cfg.gates.map((g) => {
           const isOut = g.id === cfg.output
           return (
@@ -66,11 +67,11 @@ export function LogicGatesPuzzle({ def, api }: { def: PuzzleDefinition; api: Puz
           )
         })}
       </ul>
-      <p className="mt-3 text-xs text-white/60">
+      <p className="mt-3 text-xs text-white/60 short:col-start-1 short:row-start-4 short:mt-2">
         Required output <span className="font-mono text-neon-magenta">{cfg.output}</span> = <span className="font-display text-neon-magenta">{bit(cfg.target)}</span>
       </p>
-      {msg && <p className="mt-2 text-xs text-neon-red/80">{msg}</p>}
-      <Button className="mt-4" onClick={transmit}>
+      {msg && <p className="mt-2 text-xs text-neon-red/80 short:col-start-1 short:row-start-5">{msg}</p>}
+      <Button className="mt-4 short:col-start-1 short:row-start-6 short:mt-2 short:justify-self-start" onClick={transmit}>
         Transmit
       </Button>
     </div>

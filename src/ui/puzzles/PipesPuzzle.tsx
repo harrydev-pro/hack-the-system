@@ -41,9 +41,9 @@ export function PipesPuzzle({ def, api }: { def: PuzzleDefinition; api: PuzzleAp
 
   return (
     <div>
-      <div className="mx-auto flex w-full items-center justify-center gap-1" style={{ maxWidth: n * 64 + 60 }}>
+      <div className="mx-auto flex w-full items-center justify-center gap-1" style={{ maxWidth: `min(${n * 64 + 60}px, calc(100dvh - 116px + 60px))` }}>
         <span className="self-start pt-3 font-display text-[10px] text-neon-green short:pt-1">SRC▶</span>
-        <div className="grid flex-1 gap-1 short:max-w-[260px]" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
+        <div className="grid flex-1 gap-1 short:gap-0.5" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
           {grid.tiles.map((t, i) => {
             const on = powered.has(i)
             return (
@@ -51,7 +51,7 @@ export function PipesPuzzle({ def, api }: { def: PuzzleDefinition; api: PuzzleAp
                 key={i}
                 onClick={() => rotate(i)}
                 aria-label={`Tile row ${Math.floor(i / n) + 1} column ${(i % n) + 1}${locked.has(i) ? ', locked' : ''}`}
-                className={`aspect-square min-h-[40px] border transition ${locked.has(i) ? 'border-neon-amber/70 bg-neon-amber/10' : on ? 'border-neon-green/50 bg-neon-green/5' : 'border-white/15 bg-white/[0.03] hover:border-neon-cyan/50'}`}
+                className={`aspect-square min-h-[40px] border short:min-h-0 transition ${locked.has(i) ? 'border-neon-amber/70 bg-neon-amber/10' : on ? 'border-neon-green/50 bg-neon-green/5' : 'border-white/15 bg-white/[0.03] hover:border-neon-cyan/50'}`}
               >
                 <PipeGlyph mask={openings(t)} on={on} />
               </button>
@@ -60,7 +60,7 @@ export function PipesPuzzle({ def, api }: { def: PuzzleDefinition; api: PuzzleAp
         </div>
         <span className="self-end pb-3 font-display text-[10px] text-neon-magenta short:pb-1">▶SINK</span>
       </div>
-      <p className="mt-3 text-center text-xs text-white/50">{done ? 'Link established.' : 'Tap a tile to rotate it. Powered segments glow green.'}</p>
+      <p className="mt-3 text-center text-xs text-white/50 short:hidden">{done ? 'Link established.' : 'Tap a tile to rotate it. Powered segments glow green.'}</p>
     </div>
   )
 }

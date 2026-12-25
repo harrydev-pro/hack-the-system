@@ -105,6 +105,7 @@ Touch controls switch on automatically on touch-screen devices (detected with th
 
 - Missions play in **landscape**; in portrait the game pauses and asks you to rotate.
 - On first launch a touch device starts on **Low** graphics, FOV 80 and look sensitivity 1.4 (change them in Settings).
+- Puzzles are laid out for a 360px-tall landscape phone. Grid puzzles (memory pairs, pipes, routes) size themselves from the screen height, and route and logic gates put their controls beside the board. Cipher, timeline and data-audit puzzles scroll slightly on the smallest phones.
 - Menus compact for short landscape screens (Tailwind `short:` breakpoint, max-height 500px), and the HUD moves the equipment bar up out of the way of the buttons.
 - To test on your phone, run `npm run dev -- --host` and open the Network URL on a phone on the same Wi-Fi.
 

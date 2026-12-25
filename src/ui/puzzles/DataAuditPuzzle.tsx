@@ -59,15 +59,15 @@ export function DataAuditPuzzle({ def, api }: { def: PuzzleDefinition; api: Puzz
       <p className="mb-2 border-l-2 border-neon-magenta/60 pl-2 text-sm text-white/80">
         Invariant: <span className="font-mono text-neon-magenta">{ruleText}</span>
       </p>
-      <p className="mb-3 text-xs text-white/50">
+      <p className="mb-3 text-xs text-white/50 short:mb-1">
         {phase === 'flag' ? `Phase 1 — tap every cell that was tampered with (${flags.size} flagged).` : 'Phase 2 — restore each missing value.'}
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse font-mono text-sm">
+        <table className="w-full border-collapse font-mono text-sm short:text-xs">
           <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c} className="border-b border-neon-cyan/30 px-2 py-1.5 text-left text-[11px] uppercase tracking-wider text-neon-cyan/70">
+                <th key={c} className="border-b border-neon-cyan/30 px-2 py-1.5 text-left text-[11px] short:py-0.5 uppercase tracking-wider text-neon-cyan/70">
                   {c}
                 </th>
               ))}
@@ -81,14 +81,14 @@ export function DataAuditPuzzle({ def, api }: { def: PuzzleDefinition; api: Puzz
                   const fixed = phase === 'fill' ? alteredAt(r, c) : undefined
                   if (v === null || isMissing(r, c)) {
                     return (
-                      <td key={c} className="px-1 py-1">
+                      <td key={c} className="px-1 py-1 short:py-0.5">
                         {phase === 'fill' ? (
                           <input
                             value={values[k] ?? ''}
                             onChange={(e) => setValues((s) => ({ ...s, [k]: e.target.value }))}
                             onKeyDown={(e) => e.key === 'Enter' && submitValues()}
                             aria-label={`${columns[c]} row ${r + 1}`}
-                            className="h-10 w-full min-w-[4.5rem] border border-neon-amber/60 bg-black/50 px-2 text-white outline-none focus:border-neon-amber"
+                            className="h-10 w-full min-w-[4.5rem] short:h-8 border border-neon-amber/60 bg-black/50 px-2 text-white outline-none focus:border-neon-amber"
                           />
                         ) : (
                           <span className="text-white/30">—</span>
@@ -98,12 +98,12 @@ export function DataAuditPuzzle({ def, api }: { def: PuzzleDefinition; api: Puzz
                   }
                   const flagged = flags.has(k)
                   return (
-                    <td key={c} className="px-1 py-1">
+                    <td key={c} className="px-1 py-1 short:py-0.5">
                       <button
                         disabled={phase !== 'flag'}
                         onClick={() => toggle(k)}
                         aria-pressed={flagged}
-                        className={`h-10 w-full min-w-[3rem] border px-2 text-left transition ${
+                        className={`h-10 w-full min-w-[3rem] short:h-8 border px-2 text-left transition ${
                           fixed ? 'border-neon-green/50 text-neon-green' : flagged ? 'border-neon-red bg-neon-red/15 text-neon-red' : 'border-white/10 text-white/85 enabled:hover:border-neon-cyan/50'
                         }`}
                       >
@@ -118,7 +118,7 @@ export function DataAuditPuzzle({ def, api }: { def: PuzzleDefinition; api: Puzz
         </table>
       </div>
       {msg && <p className="mt-2 text-xs text-neon-amber">{msg}</p>}
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex gap-2 short:mt-2">
         {phase === 'flag' ? (
           <Button onClick={submitFlags} disabled={flags.size === 0}>
             Submit flags

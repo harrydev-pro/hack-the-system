@@ -51,14 +51,14 @@ export function TimelinePuzzle({ def, api }: { def: PuzzleDefinition; api: Puzzl
 
   return (
     <div>
-      <p className="mb-3 text-sm text-white/80">{prompt}</p>
-      <ol className="space-y-1.5">
+      <p className="mb-3 text-sm text-white/80 short:mb-1 short:text-xs">{prompt}</p>
+      <ol className="space-y-1.5 short:space-y-1">
         {order.map((e, slot) => (
           <li key={e} className="flex items-stretch gap-1.5">
             <span className="flex w-7 items-center justify-center font-display text-xs text-white/40">{slot + 1}</span>
             <button
               onClick={() => tap(slot)}
-              className={`min-h-[44px] flex-1 border px-3 py-1.5 text-left text-sm transition short:min-h-[40px] short:py-1 ${
+              className={`min-h-[44px] flex-1 border px-3 py-1.5 text-left text-sm transition short:min-h-[32px] short:py-0.5 short:text-xs ${
                 locked(slot) ? 'border-neon-amber/60 bg-neon-amber/10 text-neon-amber' : sel === slot ? 'border-neon-magenta bg-neon-magenta/15 text-white' : 'border-neon-cyan/30 text-white/90 hover:bg-neon-cyan/5'
               }`}
             >
@@ -70,9 +70,9 @@ export function TimelinePuzzle({ def, api }: { def: PuzzleDefinition; api: Puzzl
           </li>
         ))}
       </ol>
-      <p className="mt-2 text-xs text-white/40">{sel !== null ? 'Now tap the slot to swap with.' : 'Tap two events to swap them, or use the arrows.'}</p>
+      <p className="mt-2 text-xs text-white/40 short:hidden">{sel !== null ? 'Now tap the slot to swap with.' : 'Tap two events to swap them, or use the arrows.'}</p>
       {feedback && <p className="mt-2 text-xs text-neon-amber">{feedback}</p>}
-      <Button className="mt-4" onClick={verify}>
+      <Button className="mt-4 short:mt-2" onClick={verify}>
         Verify order
       </Button>
     </div>

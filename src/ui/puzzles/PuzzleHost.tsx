@@ -107,21 +107,21 @@ function PuzzleRun({ def }: { def: PuzzleDefinition }) {
   const timeLeft = def.timeLimitSec ? def.timeLimitSec * 1000 - elapsed : null
 
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-md sm:p-6">
-      <div className="panel rise flex w-full max-w-3xl flex-col p-5 sm:p-6">
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-neon-cyan/20 pb-3">
+    <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-md sm:p-6 short:items-start short:p-1">
+      <div className="panel rise flex w-full max-w-3xl flex-col p-5 sm:p-6 short:px-3 short:py-2">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-neon-cyan/20 pb-3 short:items-center short:pb-1">
           <div>
-            <div className="label">
+            <div className="label short:hidden">
               {def.category} · {def.difficulty}
             </div>
-            <h2 className="font-display text-xl font-bold tracking-widest text-white">{def.title}</h2>
+            <h2 className="font-display text-xl font-bold tracking-widest text-white short:text-sm">{def.title}</h2>
           </div>
           {phase === 'play' && (
             <div className="flex gap-5 text-right text-xs">
               {timeLeft !== null && (
                 <div>
-                  <div className="label">Time</div>
-                  <div className={`font-display text-lg tabular-nums ${timeLeft < 20000 ? 'animate-pulse text-neon-red' : 'text-white'}`}>{fmtTime(timeLeft)}</div>
+                  <div className="label short:hidden">Time</div>
+                  <div className={`font-display text-lg tabular-nums short:text-sm ${timeLeft < 20000 ? 'animate-pulse text-neon-red' : 'text-white'}`}>{fmtTime(timeLeft)}</div>
                 </div>
               )}
               <div>
@@ -161,10 +161,10 @@ function PuzzleRun({ def }: { def: PuzzleDefinition }) {
 
         {phase === 'play' && (
           <>
-            <div className="py-5">
+            <div className="py-5 short:py-2">
               <Comp def={def} api={api} />
             </div>
-            <footer className="border-t border-neon-cyan/20 pt-3">
+            <footer className="border-t border-neon-cyan/20 pt-3 short:pt-1.5">
               {hintLevel > 0 && (
                 <ol className="mb-3 space-y-1 text-xs">
                   {def.hints.slice(0, hintLevel).map((h, i) => (
@@ -178,7 +178,7 @@ function PuzzleRun({ def }: { def: PuzzleDefinition }) {
               <div className="flex flex-wrap gap-3">
                 <Button
                   variant="ghost"
-                  className="px-3 text-xs"
+                  className="px-3 text-xs short:py-1.5"
                   disabled={hintLevel >= 3}
                   onClick={() => {
                     services.audio.playSfx('notify')
@@ -187,7 +187,7 @@ function PuzzleRun({ def }: { def: PuzzleDefinition }) {
                 >
                   {hintLevel >= 3 ? 'No more hints' : `Hint ${hintLevel + 1}/3 (−${[50, 100, 200][hintLevel]} score)`}
                 </Button>
-                <Button variant="ghost" className="ml-auto px-3 text-xs" onClick={() => finishPuzzle(result(false, 'abandoned'))}>
+                <Button variant="ghost" className="ml-auto px-3 text-xs short:py-1.5" onClick={() => finishPuzzle(result(false, 'abandoned'))}>
                   Disconnect
                 </Button>
               </div>

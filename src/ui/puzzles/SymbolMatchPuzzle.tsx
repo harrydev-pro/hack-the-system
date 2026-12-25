@@ -56,7 +56,11 @@ export function SymbolMatchPuzzle({ def, api }: { def: PuzzleDefinition; api: Pu
   const cols = deck.length <= 12 ? 4 : 6
   return (
     <div>
-      <div className="mx-auto grid max-w-md gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      {/* Width is also capped by screen height so the whole board fits on a phone in landscape. */}
+      <div
+        className="mx-auto grid max-w-md gap-2 sm:gap-3 short:gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, maxWidth: `min(28rem, calc((100dvh - 150px) * ${cols} / ${Math.ceil(deck.length / cols)}))` }}
+      >
         {deck.map((c, i) => {
           const shown = matched.has(i) || open.includes(i) || flash.includes(i)
           return (
@@ -64,7 +68,7 @@ export function SymbolMatchPuzzle({ def, api }: { def: PuzzleDefinition; api: Pu
               key={c.id}
               onClick={() => flip(i)}
               aria-label={shown ? `Tile ${i + 1}: ${c.glyph}` : `Hidden tile ${i + 1}`}
-              className={`flex aspect-square items-center justify-center border font-mono text-3xl transition sm:text-4xl ${
+              className={`flex aspect-square items-center justify-center border font-mono text-3xl transition sm:text-4xl short:text-2xl ${
                 matched.has(i)
                   ? 'border-neon-green/60 bg-neon-green/10 text-neon-green'
                   : shown
@@ -77,7 +81,7 @@ export function SymbolMatchPuzzle({ def, api }: { def: PuzzleDefinition; api: Pu
           )
         })}
       </div>
-      <p className="mt-4 text-center text-xs text-white/50">
+      <p className="mt-4 text-center text-xs text-white/50 short:mt-1">
         {matched.size / 2} / {pairs} pairs verified
       </p>
     </div>
