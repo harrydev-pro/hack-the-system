@@ -1,7 +1,8 @@
 import type { MissionRecord, PlayerProfile, SaveData } from '../../core/types'
+import { DEFAULT_EQUIPPED, FREE_COSMETICS } from './cosmetics'
 
 /** Bump when SaveData's shape changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 
 export const FIRST_MISSION_ID = 'm01'
 
@@ -23,7 +24,7 @@ export function createNewSave(callsign: string): SaveData {
     achievements: [],
     decisions: {},
     documents: [],
-    cosmetics: { owned: ['ws-standard', 'term-cyan'], equipped: { workstation: 'ws-standard', terminal: 'term-cyan' } },
+    cosmetics: { owned: [...FREE_COSMETICS], equipped: { ...DEFAULT_EQUIPPED } },
     stats: { puzzlesSolved: 0, hintsUsed: 0, mistakes: 0, missionsFailed: 0, playTimeMs: 0 },
   }
 }
@@ -42,7 +43,20 @@ export function validateCallsign(raw: string): string | null {
 
 type Migration = (old: Record<string, unknown>) => Record<string, unknown>
 /** MIGRATIONS[n] upgrades a version-n save to version n+1. */
-const MIGRATIONS: Record<number, Migration> = {}
+const MIGRATIONS: Record<number, Migration> = {
+  /**
+   * v1 → v2 (PRD v2, coding gameplay): the achievement list was replaced, so v1 achievement ids are
+   * dropped (they unlock again under the new rules), and the 'workstation' cosmetic slot became 'desk'.
+   * Mission records, XP, credits and decisions carry over unchanged.
+   */
+  1: (old) => {
+    const cos = isObj(old.cosmetics) ? old.cosmetics : {}
+    const eq = isObj(cos.equipped) ? { ...cos.equipped } : {}
+    delete eq.workstation
+    delete eq.terminal
+    return { ...old, version: 2, achievements: [], cosmetics: { ...cos, equipped: eq } }
+  },
+}
 
 export type MigrateResult = { ok: true; data: SaveData } | { ok: false; error: string }
 

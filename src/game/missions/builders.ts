@@ -52,6 +52,21 @@ export function puzzleStation(o: {
   return scripts
 }
 
+/**
+ * The coding workstation for a mission step: opens challenge `challenge` for `objective` once `requires` are done.
+ * Before that it says it is locked; afterwards it lets the player reopen the solved project read-only.
+ */
+export function codeStation(o: { label: string; challenge: string; objective: string; requires?: string[]; locked?: string; onSolved?: Effect[] }): InteractionScript[] {
+  const scripts: InteractionScript[] = [
+    { label: o.label, when: { done: o.requires ?? [], notDone: [o.objective] }, effects: [{ type: 'code', challenge: o.challenge, objective: o.objective, onSolved: o.onSolved }] },
+  ]
+  if (o.requires?.length) {
+    scripts.push({ label: 'Locked', when: { notDone: [o.objective] }, effects: [{ type: 'sfx', id: 'error' }, { type: 'toast', text: o.locked ?? 'Not yet. Follow the current objective first.' }] })
+  }
+  scripts.push({ label: 'Review your code', when: { done: [o.objective] }, effects: [{ type: 'code', challenge: o.challenge }] })
+  return scripts
+}
+
 /** Talk-and-complete station (comm hub, a character, a console). */
 export function action(o: { label: string; objective: string; requires?: string[]; effects?: Effect[]; locked?: string }): InteractionScript[] {
   const scripts: InteractionScript[] = [

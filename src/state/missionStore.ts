@@ -32,6 +32,15 @@ interface MissionState {
   dialogue: DialogueLine[]
   document: string | null
   puzzle: { id: string; objective?: string; onSolved?: Effect[] } | null
+  /** Open coding challenge (the player is seated at the workstation). `review` = already solved, reopened to read. */
+  code: { challengeId: string; objective?: string; onSolved?: Effect[]; review: boolean } | null
+  /** Failed test runs beyond the free ones, summed over challenges. */
+  failedRuns: number
+  /** Every failed test run this attempt, including free ones (for adaptive difficulty). */
+  rawFailedRuns: number
+  qualityScores: number[]
+  /** Challenges solved in this attempt (for the portfolio and achievements). */
+  solvedChallenges: string[]
   workstationOpen: boolean
   focus: { id: string; label: string } | null
   /** Open story decision, shown once dialogue has finished. */
@@ -54,6 +63,11 @@ interface MissionState {
   closeWorkstation: () => void
   openPuzzle: (puzzleId: string, objective?: string, onSolved?: Effect[]) => void
   finishPuzzle: (r: PuzzleResult) => void
+  openCode: (challengeId: string, objective?: string, onSolved?: Effect[]) => void
+  /** Player left the workstation without solving. */
+  closeCode: () => void
+  /** All tests passed and the player submitted. */
+  finishCode: (r: { failedRuns: number; hintLevels: number[]; quality: number | null }) => void
   fail: (reason: 'timer' | 'attempts' | 'abandoned' | 'objective') => void
   isAvailable: (objectiveId: string) => boolean
 }
@@ -68,6 +82,11 @@ const initial = {
   dialogue: [],
   document: null,
   puzzle: null,
+  code: null,
+  failedRuns: 0,
+  rawFailedRuns: 0,
+  qualityScores: [] as number[],
+  solvedChallenges: [] as string[],
   workstationOpen: false,
   focus: null,
   choice: null,
@@ -79,7 +98,7 @@ const initial = {
 
 /** True while any overlay owns the mouse (pointer lock released, movement frozen). */
 export function isUiBlocking(s: MissionState): boolean {
-  return s.status !== 'active' || s.paused || s.dialogue.length > 0 || !!s.document || !!s.puzzle || s.workstationOpen || !!s.choice
+  return s.status !== 'active' || s.paused || s.dialogue.length > 0 || !!s.document || !!s.puzzle || !!s.code || s.workstationOpen || !!s.choice
 }
 
 export const useMission = create<MissionState>((set, get) => {
@@ -95,7 +114,9 @@ export const useMission = create<MissionState>((set, get) => {
       (c.notDone ?? []).every((id) => !done(id)) &&
       (c.flags ?? []).every((f) => flags.includes(f)) &&
       (c.notFlags ?? []).every((f) => !flags.includes(f)) &&
-      decisionsMatch(c.decisions)
+      decisionsMatch(c.decisions) &&
+      (c.failedRuns?.min === undefined || get().rawFailedRuns >= c.failedRuns.min) &&
+      (c.failedRuns?.max === undefined || get().rawFailedRuns <= c.failedRuns.max)
     )
   }
 
@@ -163,6 +184,9 @@ export const useMission = create<MissionState>((set, get) => {
         case 'puzzle':
           get().openPuzzle(e.puzzleId, e.objective, e.onSolved)
           break
+        case 'code':
+          get().openCode(e.challenge, e.objective, e.onSolved)
+          break
         case 'toast':
           useUi.getState().pushToast(e.text)
           break
@@ -201,16 +225,18 @@ export const useMission = create<MissionState>((set, get) => {
             correctActions: s.correct,
             hintLevels: s.hintLevels,
             optionalCompleted: m.objectives.filter((o) => o.optional && s.objectives[o.id]?.done).length,
+            failedRuns: s.failedRuns,
+            quality: s.qualityScores.length ? Math.round(s.qualityScores.reduce((a, b) => a + b, 0) / s.qualityScores.length) : undefined,
           },
           m.rewards,
           !useGame.getState().save?.missions[m.id]?.completed,
         )
       : null
-    set({ status: success ? 'complete' : 'failed', puzzle: null, workstationOpen: false, document: null, dialogue: [], choice: null })
+    set({ status: success ? 'complete' : 'failed', puzzle: null, code: null, workstationOpen: false, document: null, dialogue: [], choice: null })
     if (!success) services.audio.playSfx('alarm')
     useGame.getState().applyOutcome(
-      { missionId: m.id, success, failReason, timeMs: s.elapsedMs, mistakes: s.mistakes, hintsUsed: s.hintLevels.length, score },
-      m.categories,
+      { missionId: m.id, success, failReason, timeMs: s.elapsedMs, mistakes: s.mistakes, hintsUsed: s.hintLevels.length, score, failedRuns: s.failedRuns, solvedChallenges: s.solvedChallenges },
+      m.tracks,
       m.parTimeSec * 1000,
     )
     document.exitPointerLock?.()
@@ -310,6 +336,31 @@ export const useMission = create<MissionState>((set, get) => {
       } else {
         finish(false, r.failReason)
       }
+    },
+
+    openCode: (challengeId, objective, onSolved) => {
+      if (!get().mission?.challenges[challengeId]) return
+      const review = !objective && !onSolved
+      set({ code: { challengeId, objective, onSolved, review }, workstationOpen: false, focus: null })
+      services.audio.playSfx('interact')
+    },
+
+    closeCode: () => set({ code: null }),
+
+    finishCode: (r) => {
+      const c = get().code
+      if (!c) return
+      set({
+        code: null,
+        failedRuns: get().failedRuns + Math.max(0, r.failedRuns - 2),
+        rawFailedRuns: get().rawFailedRuns + r.failedRuns,
+        hintLevels: [...get().hintLevels, ...r.hintLevels],
+        qualityScores: r.quality === null ? get().qualityScores : [...get().qualityScores, r.quality],
+        solvedChallenges: get().solvedChallenges.includes(c.challengeId) ? get().solvedChallenges : [...get().solvedChallenges, c.challengeId],
+      })
+      if (c.review) return
+      if (c.objective) completeObjective(c.objective)
+      if (c.onSolved) run(c.onSolved)
     },
 
     fail: (reason) => finish(false, reason),

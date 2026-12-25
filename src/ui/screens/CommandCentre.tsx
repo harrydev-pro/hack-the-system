@@ -7,12 +7,6 @@ import { Button } from '../common/Button'
 import { Stars } from '../common/format'
 import { ScreenFrame } from '../common/ScreenFrame'
 
-const EQUIPMENT = [
-  { id: 'deck', name: 'Phantom Deck', note: 'Workstation uplink' },
-  { id: 'card', name: 'Access Card', note: 'Phantom clearance L1' },
-  { id: 'comm', name: 'Comm Device', note: 'Encrypted voice channel' },
-]
-
 export function CommandCentre() {
   const { save, go, openSub, startMission, resetProgress } = useGame()
   const [confirmReset, setConfirmReset] = useState(false)
@@ -113,15 +107,15 @@ export function CommandCentre() {
         </section>
 
         <section className="panel p-5">
-          <div className="label mb-3">Equipment</div>
-          <ul className="space-y-2 text-sm">
-            {EQUIPMENT.map((e) => (
-              <li key={e.id} className="flex justify-between">
-                <span className="text-white/80">{e.name}</span>
-                <span className="text-white/40">{e.note}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="label mb-3">Developer profile</div>
+          <div className="flex flex-col gap-2">
+            <Button variant="ghost" onClick={() => go('portfolio')}>
+              Project portfolio
+            </Button>
+            <Button variant="ghost" onClick={() => go('upgrades')}>
+              Workstation upgrades
+            </Button>
+          </div>
           <div className="label mb-2 mt-5">Achievements</div>
           <p className="text-sm text-white/60">
             {save.achievements.length} / {ACHIEVEMENTS.length} ·{' '}

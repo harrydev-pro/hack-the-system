@@ -1,4 +1,5 @@
 import type { PlayerProfile, SaveData, Settings } from '../core/types'
+import type { CodeChallenge, ConsoleEntry, ProjectFiles, RunResult, TestResult } from '../game/code/types'
 
 /**
  * Service contracts. Phase 1 ships local implementations (services/local/*).
@@ -54,4 +55,43 @@ export interface AudioService {
   startMusic(track: 'menu' | 'explore' | 'tension'): void
   stopMusic(): void
   setVolumes(master: number, music: number, sfx: number): void
+}
+
+/** A finished project in the player's portfolio (PRD §11.4). */
+export interface PortfolioEntry {
+  challengeId: string
+  missionId: string
+  name: string
+  technologies: string[]
+  kind: CodeChallenge['kind']
+  completedAt: string
+  /** 0–100 when the challenge reviews code quality. */
+  quality: number | null
+  testsPassed: number
+  testsTotal: number
+  files: ProjectFiles
+}
+
+/** Work-in-progress project files and the portfolio. Phase 2 can back this with cloud storage. */
+export interface ProjectService {
+  loadDraft(profileId: string, challengeId: string): Promise<ProjectFiles | null>
+  saveDraft(profileId: string, challengeId: string, files: ProjectFiles): Promise<void>
+  deleteDraft(profileId: string, challengeId: string): Promise<void>
+  listPortfolio(profileId: string): Promise<PortfolioEntry[]>
+  addToPortfolio(profileId: string, entry: PortfolioEntry): Promise<void>
+  /** Deletes every draft and portfolio entry of a profile (reset progress / delete profile). */
+  clearProfile(profileId: string): Promise<void>
+}
+
+export interface RunHooks {
+  onConsole?: (e: ConsoleEntry) => void
+  onTest?: (r: TestResult, index: number) => void
+}
+
+/**
+ * Code challenge execution and validation. Phase 1 runs everything in browser sandboxes;
+ * Phase 2 could validate submissions on a server with the same interface.
+ */
+export interface CodeRunnerService {
+  run(challenge: CodeChallenge, files: ProjectFiles, mode: 'run' | 'test', hooks?: RunHooks, currentFile?: string): Promise<RunResult>
 }

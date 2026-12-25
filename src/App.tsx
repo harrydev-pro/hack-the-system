@@ -10,6 +10,8 @@ import { CreditsScreen } from './ui/screens/CreditsScreen'
 import { MainMenu } from './ui/screens/MainMenu'
 import { MissionSelect } from './ui/screens/MissionSelect'
 import { NewProfile } from './ui/screens/NewProfile'
+import { PortfolioScreen } from './ui/screens/PortfolioScreen'
+import { UpgradesScreen } from './ui/screens/UpgradesScreen'
 import { ProfilesScreen } from './ui/screens/ProfilesScreen'
 import { ResultsScreen } from './ui/screens/ResultsScreen'
 import { SettingsScreen } from './ui/screens/SettingsScreen'
@@ -59,6 +61,8 @@ export function App() {
         {screen === 'command' && <CommandCentre />}
         {screen === 'missions' && <MissionSelect />}
         {screen === 'achievements' && <AchievementsScreen />}
+        {screen === 'portfolio' && <PortfolioScreen />}
+        {screen === 'upgrades' && <UpgradesScreen />}
         {screen === 'credits' && <CreditsScreen />}
         {screen === 'results' && <ResultsScreen />}
         {inGame && (

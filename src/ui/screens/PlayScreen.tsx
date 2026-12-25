@@ -10,6 +10,7 @@ import { Hud } from '../hud/Hud'
 import { PauseMenu } from '../hud/PauseMenu'
 import { RotatePrompt } from '../hud/RotatePrompt'
 import { TouchControls } from '../hud/TouchControls'
+import { IdeOverlay } from '../ide/IdeOverlay'
 import { PuzzleHost } from '../puzzles/PuzzleHost'
 import { WorkstationOS } from '../workstation/WorkstationOS'
 
@@ -40,6 +41,7 @@ export default function PlayScreen() {
       </div>
       <DocumentViewer />
       <WorkstationOS />
+      <IdeOverlay />
       <PuzzleHost />
       <PauseMenu />
       <DialogueBox />

@@ -1,63 +1,205 @@
+import { m02Interface, m03Login, m04Audit, m04Inspector, m05Reports } from '../code/challenges/chapter1'
 import type { GameDocument } from './documents'
-import { action, evidence, exitStation, opened, puzzle, puzzleStation, read, say, solved, talk } from './builders'
+import { action, codeStation, evidence, puzzle, puzzleStation, read, say, talk } from './builders'
 import type { MissionDefinition } from './types'
 
-/* Chapter 1 — The Awakening (Missions 3–5). Missions 1–2 live in catalog.ts. All content is fictional. */
+/*
+ * Chapter 1 — The Awakening (Missions 2–5). Mission 1 lives in catalog.ts.
+ * Every required objective is a coding challenge; puzzles are optional side objectives.
+ * All content is fictional.
+ */
 
-/* ───────────── Mission 3 — The Lost Message (Hideout · cryptography) ───────────── */
+/* ───────────── Mission 2 — The Broken Interface (Hideout · HTML/CSS debugging) ───────────── */
+const m02: MissionDefinition = {
+  id: 'm02',
+  number: 2,
+  chapter: 1,
+  title: 'The Broken Interface',
+  environment: 'hideout',
+  difficulty: 'beginner',
+  summary: 'Nyx recovered the front end of an abandoned NOVACORE app. Repair its broken HTML and CSS until the interface matches the design spec.',
+  rewards: { xp: 150, credits: 75 },
+  parTimeSec: 900,
+  playable: true,
+  tracks: ['frontend', 'debugging'],
+  location: 'The Hideout',
+  spawns: ['power-on', 'note-1', 'note-2', 'note-3', 'note-4', 'note-5'],
+  briefing: [
+    say('system', 'NEO-LATTICE · SECTOR 9 · 2089 · 22:47 LOCAL'),
+    say('nyx', 'Ghost, you up? I scraped something off a dead NOVACORE server: the front end of an app called Pulse.'),
+    say('nyx', 'They abandoned it mid-build. The code is still there, the layout is wrecked. Ping me on the comm device when you are ready.'),
+  ],
+  debrief: [
+    say('nyx', 'Pulse renders exactly like their spec. And look what was hiding behind the dashboard: a half-built login module.'),
+    say('elias', 'Good. Fixing someone else\'s mess teaches you how they think. Next, you build something of your own.'),
+  ],
+  objectives: [
+    { id: 'comm', text: 'Answer Nyx on the comm device' },
+    { id: 'spec', text: 'Read the recovered design spec (mission board)', requires: ['comm'] },
+    { id: 'interface', text: 'Repair the Pulse interface (HTML + CSS)', requires: ['spec'] },
+    { id: 'lock', text: "Crack Elias's logic lock on the laptop", optional: true },
+  ],
+  interactions: {
+    'comm-device': action({
+      label: 'Answer Nyx',
+      objective: 'comm',
+      effects: [
+        { type: 'sfx', id: 'comm' },
+        talk(
+          say('nyx', 'The files are on your workstation. Nesting is broken, half the selectors point at nothing, and a card and the footer did not survive.'),
+          say('nyx', 'I pinned their design spec to your mission board. Read it first, so you know what "fixed" looks like.'),
+        ),
+      ],
+    }),
+    'mission-board': [
+      {
+        label: 'Read the Pulse design spec',
+        when: { done: ['comm'], notDone: ['spec'] },
+        effects: [
+          { type: 'document', doc: 'm02-spec' },
+          { type: 'complete', objective: 'spec' },
+          talk(say('nyx', 'Got it? Sit at the workstation. The preview shows the page live, the Tests tab shows what still differs from the spec.')),
+        ],
+      },
+      { label: 'Pulse design spec', when: { done: ['spec'] }, effects: [{ type: 'document', doc: 'm02-spec' }] },
+    ],
+    workstation: codeStation({
+      label: 'Sit at workstation — repair the interface',
+      challenge: 'm02-interface',
+      objective: 'interface',
+      requires: ['spec'],
+      locked: 'Nyx is sending the files. Answer the comm device and read the spec first.',
+    }),
+    laptop: [
+      {
+        label: "Crack Elias's logic lock (optional)",
+        when: { notDone: ['lock'] },
+        effects: [
+          {
+            type: 'puzzle',
+            puzzleId: 'm02-password',
+            objective: 'lock',
+            onSolved: [talk(say('elias', 'You found my notes and used them. I leave locks lying around for operatives who look closer than they are told to.'))],
+          },
+        ],
+      },
+      { label: 'Laptop', when: { done: ['lock'] }, effects: [{ type: 'toast', text: 'Unlocked. Elias left nothing on it but a smiley face.' }] },
+    ],
+    'note-1': read('m02-note-1', { label: 'Read note' }),
+    'note-2': read('m02-note-2', { label: 'Read note' }),
+    'note-3': read('m02-note-3', { label: 'Read note' }),
+    'note-4': read('m02-note-4', { label: 'Read note' }),
+    'note-5': read('m02-note-5', { label: 'Read note' }),
+  },
+  challenges: { 'm02-interface': m02Interface },
+  puzzles: {
+    'm02-password': {
+      id: 'm02-password',
+      category: 'password',
+      title: 'Logic Lock',
+      instructions: 'Elias left rules for this code on notes around the hideout. Enter the four-digit code that satisfies every rule.',
+      difficulty: 'beginner',
+      maxAttempts: 5,
+      hints: [
+        'Start with the sticky note on the power panel — it pins down the first two digits outright.',
+        'Count the screens at your workstation (all of them) and the switches on the power panel.',
+        'Strong hint: first digit 5, second digit 4. Now apply Rules III and IV.',
+      ],
+      config: {
+        kind: 'password-logic',
+        length: 4,
+        rules: [
+          { kind: 'gt', index: 0, value: 3, text: 'First digit > 3', doc: 'm02-note-1' },
+          { kind: 'even', index: 1, text: 'Second digit is even', doc: 'm02-note-2' },
+          { kind: 'sumMod', index: 2, of: [0, 1], mod: 10, text: 'Third digit = (first + second) mod 10', doc: 'm02-note-3' },
+          { kind: 'offset', index: 3, of: 1, delta: -1, text: 'Final digit = second digit − 1', doc: 'm02-note-4' },
+          { kind: 'equals', index: 0, value: 5, text: 'First digit = screens on your workstation', doc: 'm02-note-5' },
+          { kind: 'equals', index: 1, value: 4, text: 'Second digit = power switches + 1', doc: 'm02-note-5' },
+        ],
+      },
+    },
+  },
+  unlocks: ['m03'],
+}
+
+/* ───────────── Mission 3 — The Interactive Login (Hideout · HTML/CSS/JS) ───────────── */
 const m03: MissionDefinition = {
   id: 'm03',
   number: 3,
   chapter: 1,
-  title: 'The Lost Message',
+  title: 'The Interactive Login',
   environment: 'hideout',
   difficulty: 'beginner',
-  summary: 'Locate an encrypted NOVACORE message, identify the cipher, and decode it.',
+  summary: 'Build a working login gate for your relay node: email and password fields, validation with clear error messages, and a simulated login.',
   rewards: { xp: 175, credits: 100 },
-  parTimeSec: 300,
+  parTimeSec: 900,
   playable: true,
-  categories: ['cryptography'],
+  tracks: ['frontend', 'javascript'],
+  location: 'The Hideout',
   spawns: ['power-on'],
   briefing: [
-    say('nyx', "The laptop you cracked had one file worth keeping. It's a NOVACORE transmission, and it's scrambled."),
-    say('nyx', 'Pull it up, work out how it was encrypted, decode it, then send me the plain text on the comm device.'),
+    say('elias', 'Ghost. Your relay node is about to carry Phantom traffic. Right now anyone who finds it can walk straight in.'),
+    say('elias', 'I want a login gate on it, built by you. Call me on the comm device and I will tell you exactly what it must do.'),
   ],
   debrief: [
-    say('nyx', '"AURA protocol begins at the vault." The vault is NOVACORE\'s internal network. Their Digital Vault.'),
-    say('elias', 'Then that is where you go next, Ghost. Nyx will build you a way in.'),
+    say('elias', 'Every bad input caught, every message clear. The node is yours, and it is locked.'),
+    say('nyx', 'Bad news while you were busy: the record inspector I pulled out of Pulse crashes on every NOVACORE file. You are up next.'),
   ],
   objectives: [
-    { id: 'locate', text: 'Locate the encrypted message' },
-    { id: 'identify', text: 'Identify the encryption method', requires: ['locate'] },
-    { id: 'decode', text: 'Decode the message', requires: ['identify'] },
-    { id: 'submit', text: 'Submit the result to Nyx', requires: ['decode'] },
+    { id: 'call', text: 'Take the call from Director Elias (comm device)' },
+    { id: 'spec', text: 'Read the login requirements (mission board)', requires: ['call'] },
+    { id: 'login', text: 'Build the interactive login (HTML + CSS + JS)', requires: ['spec'] },
+    { id: 'decode', text: 'Decode the intercepted NOVACORE transmission on the laptop', optional: true },
   ],
   interactions: {
+    'comm-device': action({
+      label: 'Take the call',
+      objective: 'call',
+      effects: [
+        { type: 'sfx', id: 'comm' },
+        talk(
+          say('elias', 'Email, password, one button. The gate must refuse empty fields, malformed addresses and short passwords, and say why.'),
+          say('elias', 'I put the full requirements on your mission board. Nothing leaves the node: the login is simulated, the validation is not.'),
+        ),
+      ],
+    }),
+    'mission-board': [
+      {
+        label: 'Read the login requirements',
+        when: { done: ['call'], notDone: ['spec'] },
+        effects: [
+          { type: 'document', doc: 'm03-login-spec' },
+          { type: 'complete', objective: 'spec' },
+          talk(say('nyx', 'The starter is on your workstation. The HTML is half done and app.js is all TODOs. Have fun.')),
+        ],
+      },
+      { label: 'Login requirements', when: { done: ['spec'] }, effects: [{ type: 'document', doc: 'm03-login-spec' }] },
+    ],
+    workstation: codeStation({
+      label: 'Sit at workstation — build the login',
+      challenge: 'm03-login',
+      objective: 'login',
+      requires: ['spec'],
+      locked: 'Elias is waiting on the comm device. Get the requirements first.',
+    }),
     laptop: [
       {
-        label: 'Open the intercepted file',
-        when: { notDone: ['locate'] },
-        effects: [{ type: 'document', doc: 'm03-intercept' }, { type: 'complete', objective: 'locate' }, talk(say('nyx', 'Every letter looks shifted. Check my cipher primer on your workstation.'))],
+        label: 'Decode the intercepted transmission (optional)',
+        when: { notDone: ['decode'] },
+        effects: [
+          {
+            type: 'puzzle',
+            puzzleId: 'm03-cipher',
+            objective: 'decode',
+            onSolved: [talk(say('nyx', '"AURA protocol begins at the vault." Keep that one in your pocket, Ghost.'))],
+          },
+        ],
       },
-      { label: 'Intercepted file', effects: [{ type: 'document', doc: 'm03-intercept' }] },
+      { label: 'Intercepted transmission', effects: [{ type: 'document', doc: 'm03-intercept' }] },
     ],
-    workstation: [
-      {
-        label: "Read Nyx's cipher primer",
-        when: { done: ['locate'], notDone: ['identify'] },
-        effects: [{ type: 'document', doc: 'm03-primer' }, { type: 'complete', objective: 'identify' }],
-      },
-      ...puzzleStation({ label: 'Decode the transmission', puzzle: 'm03-cipher', objective: 'decode', requires: ['identify'], locked: 'Find the message on the laptop first.' }),
-    ],
-    'mission-board': read('m03-build-tag', { label: 'Mission board: NOVACORE notes' }),
-    'comm-device': action({
-      label: 'Send the decoded message',
-      objective: 'submit',
-      requires: ['decode'],
-      effects: [{ type: 'sfx', id: 'comm' }],
-      locked: 'Nothing to send yet.',
-    }),
+    'records-shelf': read('m03-primer', { label: "Nyx's cipher primer" }),
   },
+  challenges: { 'm03-login': m03Login },
   puzzles: {
     'm03-cipher': puzzle(
       'm03-cipher',
@@ -66,7 +208,7 @@ const m03: MissionDefinition = {
       'beginner',
       'Stack decode tools on the workbench until the transmission reads as plain English, then submit the plain text.',
       [
-        'Letter-shift ciphers move every letter the same distance along the alphabet.',
+        'Letter-shift ciphers move every letter the same distance along the alphabet. Nyx left a primer on your records shelf.',
         'NOVACORE engineers reuse their build number. Look at the clue above the ciphertext.',
         'Strong hint: it is a Caesar shift of 7. Shift every letter back by 7.',
       ],
@@ -77,150 +219,156 @@ const m03: MissionDefinition = {
   unlocks: ['m04'],
 }
 
-/* ───────────── Mission 4 — The Digital Path (Digital Vault · network) ───────────── */
+/* ───────────── Mission 4 — The JavaScript Failure (Hideout · JS debugging) ───────────── */
 const m04: MissionDefinition = {
   id: 'm04',
   number: 4,
   chapter: 1,
-  title: 'The Digital Path',
-  environment: 'digital-vault',
+  title: 'The JavaScript Failure',
+  environment: 'hideout',
   difficulty: 'intermediate',
-  summary: 'Enter the Digital Vault and rotate path tiles to connect the nodes.',
+  summary: 'An internal program crashes while inspecting NOVACORE records. Use the console and the tests to fix its reference errors, missing returns, off-by-one indexes, bad conditions and type bugs.',
   rewards: { xp: 200, credits: 125 },
-  parTimeSec: 360,
+  parTimeSec: 1000,
   playable: true,
-  categories: ['network'],
-  spawns: [],
+  tracks: ['javascript', 'debugging'],
+  location: 'The Hideout',
+  spawns: ['power-on'],
   briefing: [
-    say('nyx', "You're in. This is a simulation of NOVACORE's internal network. Everything you see is data I've given a shape to."),
-    say('nyx', 'The monolith in the middle is your anchor. Touch it to sync, then repair the broken routes at Node A and Node B.'),
-    say('aura', '…unrecognised process detected. Observing.'),
+    say('nyx', 'Remember the record inspector hiding inside Pulse? It reads NOVACORE\'s internal files. In theory.'),
+    say('nyx', 'In practice it dies on the first record. Call me and I will send you the crash report.'),
   ],
   debrief: [
-    say('nyx', 'Route stable. I pulled a fragment through. It says "Project Guardian" and has a date stamp from 2088.'),
-    say('nyx', 'Somebody buried an archive about AURA. Elias wants you at Phantom HQ for that one.'),
+    say('nyx', 'Inspector stable, audit honest. And the audit says the two worst readings in Sector 9 were forced by an override.'),
+    say('nyx', 'Signed THRONE. The same account that owns two of the files you just inspected.'),
+    say('elias', 'That is enough to bring you in. Tomorrow you work from Phantom HQ, Ghost. Bring your editor.'),
   ],
   objectives: [
-    { id: 'enter', text: 'Sync with the data monolith' },
-    { id: 'rotate', text: 'Repair the route at Node A', requires: ['enter'], onComplete: [solved(1)] },
-    {
-      id: 'connect',
-      text: 'Connect source and destination at Node B',
-      requires: ['rotate'],
-      onComplete: [solved(2), ...opened, talk(say('nyx', 'Both routes are live. The exit portal is open. Get out before AURA looks closer.'))],
-    },
-    { id: 'leave', text: 'Leave through the exit portal', requires: ['connect'] },
+    { id: 'call', text: 'Answer Nyx on the comm device' },
+    { id: 'log', text: 'Read the crash report (records shelf)', requires: ['call'] },
+    { id: 'inspector', text: 'Fix the record inspector (workstation)', requires: ['log'] },
+    { id: 'audit', text: 'Fix the power audit module (laptop)', requires: ['inspector'] },
   ],
   interactions: {
-    centerpiece: action({ label: 'Sync with the monolith', objective: 'enter', effects: [{ type: 'sfx', id: 'unlock' }, talk(say('nyx', 'Synced. Node A is the first pylon. The route tiles are scrambled: rotate them until data flows.'))] }),
-    'terminal-1': puzzleStation({ label: 'Repair route (Node A)', puzzle: 'm04-pipes-a', objective: 'rotate', requires: ['enter'], locked: 'Sync with the monolith first.' }),
-    'terminal-2': puzzleStation({ label: 'Repair route (Node B)', puzzle: 'm04-pipes-b', objective: 'connect', requires: ['rotate'], locked: 'Node A must carry data first.' }),
-    comm: read('m04-vault-guide', { label: "Nyx's field notes" }),
-    exit: exitStation('leave', ['connect'], 'Exit the vault'),
+    'comm-device': action({
+      label: 'Answer Nyx',
+      objective: 'call',
+      effects: [
+        { type: 'sfx', id: 'comm' },
+        talk(
+          say('nyx', 'Two modules. The inspector on your workstation crashes outright. The audit module on your laptop runs, but its numbers are garbage.'),
+          say('nyx', 'I printed the crash report and left it on your records shelf. Read it before you touch the code.'),
+        ),
+      ],
+    }),
+    'records-shelf': [
+      {
+        label: 'Read the crash report',
+        when: { done: ['call'], notDone: ['log'] },
+        effects: [{ type: 'document', doc: 'm04-crash-report' }, { type: 'complete', objective: 'log' }],
+      },
+      { label: 'Crash report', when: { done: ['log'] }, effects: [{ type: 'document', doc: 'm04-crash-report' }] },
+    ],
+    workstation: codeStation({
+      label: 'Sit at workstation — debug the inspector',
+      challenge: 'm04-inspector',
+      objective: 'inspector',
+      requires: ['log'],
+      locked: 'Read the crash report on your records shelf first.',
+    }),
+    laptop: codeStation({
+      label: 'Open the audit module on the laptop',
+      challenge: 'm04-audit',
+      objective: 'audit',
+      requires: ['inspector'],
+      locked: 'The audit reads the inspector\'s output. Fix the inspector on the workstation first.',
+    }),
   },
-  puzzles: {
-    'm04-pipes-a': puzzle(
-      'm04-pipes-a',
-      'network',
-      'Route Repair: Node A',
-      'intermediate',
-      'Tap tiles to rotate them. Connect the source (top-left) to the destination (bottom-right) with one unbroken route.',
-      ['Work backwards from the destination as well as forwards from the source.', 'Corner tiles at the edge can only face one useful way.', 'Strong hint: one correct tile is now locked in place for you.'],
-      { kind: 'pipes', size: 5, seed: 404 },
-    ),
-    'm04-pipes-b': puzzle(
-      'm04-pipes-b',
-      'network',
-      'Route Repair: Node B',
-      'intermediate',
-      'A larger route. Rotate the tiles until source and destination connect.',
-      ['Lock in the tiles you are sure of first: edges and corners.', 'Straight tiles only have two useful orientations.', 'Strong hint: one correct tile is now locked in place for you.'],
-      { kind: 'pipes', size: 6, seed: 4040 },
-      { timeLimitSec: 240 },
-    ),
-  },
+  challenges: { 'm04-inspector': m04Inspector, 'm04-audit': m04Audit },
+  puzzles: {},
   unlocks: ['m05'],
 }
 
-/* ───────────── Mission 5 — The Hidden Archive (Phantom HQ · investigation) ───────────── */
+/* ───────────── Mission 5 — The First Application (Phantom HQ · DOM + localStorage) ───────────── */
 const m05: MissionDefinition = {
   id: 'm05',
   number: 5,
   chapter: 1,
-  title: 'The Hidden Archive',
+  title: 'The First Application',
   environment: 'phantom-hq',
   difficulty: 'intermediate',
-  summary: 'Collect evidence at Phantom HQ, reconstruct the timeline, and discover what AURA really is.',
+  summary: 'Your first day at Phantom HQ. Director Elias assigns you a real tool: an intelligence report manager that adds, lists, deletes and saves reports.',
   rewards: { xp: 250, credits: 150 },
-  parTimeSec: 420,
+  parTimeSec: 1200,
   playable: true,
-  categories: ['investigation'],
+  tracks: ['frontend', 'javascript'],
+  location: 'Phantom Network workstation',
   spawns: ['evidence-1', 'evidence-2', 'evidence-3', 'evidence-4', 'evidence-5'],
   briefing: [
+    say('system', 'PHANTOM HQ · LOCATION WITHHELD · 08:00'),
     say('elias', 'Welcome to Phantom HQ, Ghost. Few operatives see this room in their first month.'),
-    say('elias', 'Nyx recovered pieces of a buried NOVACORE archive. They are laid out across the floor. Read every one.'),
-    say('nyx', 'Then put the events in order at the records cabinet. Something in there does not add up.'),
+    say('elias', 'Meet me at the briefing table. I have your first assignment — and it is not a test this time.'),
   ],
   debrief: [
-    say('elias', 'AURA was built to guard the grid. Someone at NOVACORE is using it to switch the lights off on purpose.'),
-    say('nyx', 'And the engineer who noticed, Marcus Vale, vanished from their payroll a day later.'),
-    say('elias', 'Chapter one of this story is over. Now we find out who sits behind the THRONE account.'),
+    say('elias', 'A Phantom operative files what they find, and now every one of us can. Your report manager is going on every terminal in this building.'),
+    say('nyx', 'And the first five reports in it all point at the same account. THRONE.'),
+    say('elias', 'Ghost, from today you work from this room. Welcome to Phantom HQ. Now we find out who sits behind THRONE.'),
   ],
   objectives: [
-    { id: 'investigate', text: 'Open the archive brief at the briefing table' },
-    { id: 'collect', text: 'Collect evidence', target: 5, requires: ['investigate'] },
-    { id: 'connect', text: 'Connect related clues (Security office terminal)', requires: ['collect'], onComplete: [solved(3)] },
-    { id: 'timeline', text: 'Reconstruct the timeline (Records cabinet)', requires: ['connect'] },
-    { id: 'discover', text: 'Report to Director Elias', requires: ['timeline'] },
+    { id: 'arrive', text: 'Meet Director Elias at the briefing table' },
+    { id: 'evidence', text: 'Review the recovered evidence', target: 3, requires: ['arrive'] },
+    { id: 'app', text: "Build the report manager (Nyx's tech bench)", requires: ['evidence'] },
+    { id: 'report', text: 'Report to Director Elias (Director\'s terminal)', requires: ['app'] },
+    { id: 'timeline', text: 'Reconstruct the AURA timeline at the records cabinet', optional: true, requires: ['evidence'] },
   ],
   interactions: {
     centerpiece: [
-      { label: 'Read the archive brief', when: { notDone: ['investigate'] }, effects: [{ type: 'document', doc: 'm05-brief' }, { type: 'complete', objective: 'investigate' }] },
-      { label: 'Archive brief', effects: [{ type: 'document', doc: 'm05-brief' }] },
-    ],
-    'evidence-1': evidence(1, 'm05-guardian-memo', 'collect'),
-    'evidence-2': evidence(2, 'm05-grid-handover', 'collect'),
-    'evidence-3': evidence(3, 'm05-override-log', 'collect'),
-    'evidence-4': evidence(4, 'm05-contract', 'collect'),
-    'evidence-5': evidence(5, 'm05-vale-complaint', 'collect'),
-    'terminal-3': puzzleStation({ label: 'Connect the clues', puzzle: 'm05-deduction', objective: 'connect', requires: ['collect'], locked: 'Collect all five pieces of evidence first.' }),
-    archive: puzzleStation({ label: 'Reconstruct the timeline', puzzle: 'm05-timeline', objective: 'timeline', requires: ['connect'], locked: 'Connect the clues at the security office terminal first.' }),
-    'terminal-4': action({ label: 'Report to the Director', objective: 'discover', requires: ['timeline'], effects: [{ type: 'sfx', id: 'comm' }], locked: 'The Director wants the full timeline first.' }),
-    comm: [{ label: 'Comm hub', effects: [talk(say('nyx', 'Dates matter. Every document has one. Read the small print.'))] }],
-  },
-  puzzles: {
-    'm05-deduction': puzzle(
-      'm05-deduction',
-      'investigation',
-      'Connect the Clues',
-      'intermediate',
-      'Answer each question using the evidence you collected. You can step away and reread any document first.',
-      ['Every answer is written in one of the five documents.', 'The override log and the complaint name the same account.', 'Strong hint: one wrong option has been removed from the current question.'],
       {
-        kind: 'deduction',
-        questions: [
-          {
-            prompt: 'What happened minutes before every blackout?',
-            options: ['A storm warning was issued', 'An AURA override was logged', 'NOVACORE stock was traded', 'The Phantom Network went silent'],
-            answer: 1,
-            explain: 'The override log shows an AURA override 4–6 minutes before each blackout.',
-          },
-          {
-            prompt: 'Which account authorised those overrides?',
-            options: ['AURA itself', 'GRID-OPS-9', 'THRONE', 'M.VALE'],
-            answer: 2,
-            explain: 'Every override is signed by the THRONE administrator account.',
-          },
-          {
-            prompt: 'Who tried to warn NOVACORE?',
-            options: ['Director Elias', 'Marcus Vale', 'Nyx', 'A NOVACORE board member'],
-            answer: 1,
-            explain: 'Engineer Marcus Vale filed the internal complaint.',
-          },
+        label: 'Meet Director Elias',
+        when: { notDone: ['arrive'] },
+        effects: [
+          { type: 'document', doc: 'm05-brief' },
+          { type: 'complete', objective: 'arrive' },
+          talk(
+            say('elias', 'Our operatives keep findings on scraps of paper and in their heads. That ends today.'),
+            say('elias', 'Look over the evidence on the floor first, so you know what the tool will hold. Then build it at Nyx\'s tech bench.'),
+          ),
         ],
       },
-      { maxAttempts: 4 },
-    ),
+      { label: 'Assignment brief', effects: [{ type: 'document', doc: 'm05-brief' }] },
+    ],
+    'evidence-1': evidence(1, 'm05-guardian-memo', 'evidence'),
+    'evidence-2': evidence(2, 'm05-grid-handover', 'evidence'),
+    'evidence-3': evidence(3, 'm05-override-log', 'evidence'),
+    'evidence-4': evidence(4, 'm05-contract', 'evidence'),
+    'evidence-5': evidence(5, 'm05-vale-complaint', 'evidence'),
+    'terminal-1': codeStation({
+      label: 'Sit at the tech bench — build the report manager',
+      challenge: 'm05-reports',
+      objective: 'app',
+      requires: ['evidence'],
+      locked: 'Elias wants you to review the evidence first. Three documents at least.',
+      onSolved: [talk(say('nyx', 'Reload-proof and everything. Go show the Director.'))],
+    }),
+    'terminal-4': action({
+      label: 'Report to the Director',
+      objective: 'report',
+      requires: ['app'],
+      effects: [{ type: 'sfx', id: 'comm' }],
+      locked: 'The Director is waiting for a working tool, not a promise.',
+    }),
+    archive: puzzleStation({
+      label: 'Reconstruct the timeline (optional)',
+      puzzle: 'm05-timeline',
+      objective: 'timeline',
+      requires: ['evidence'],
+      locked: 'Review the evidence first.',
+      done: 'Timeline filed.',
+    }),
+    comm: [{ label: 'Comm hub', effects: [talk(say('nyx', 'Tip: keep one array as the truth. Change it, save it, render it. Never edit the page by hand.'))] }],
+  },
+  challenges: { 'm05-reports': m05Reports },
+  puzzles: {
     'm05-timeline': puzzle(
       'm05-timeline',
       'investigation',
@@ -247,9 +395,31 @@ const m05: MissionDefinition = {
   unlocks: ['m06'],
 }
 
-export const CHAPTER1: MissionDefinition[] = [m03, m04, m05]
+export const CHAPTER1: MissionDefinition[] = [m02, m03, m04, m05]
 
 export const CHAPTER1_DOCS: Record<string, GameDocument> = {
+  'm02-spec': {
+    id: 'm02-spec',
+    title: 'NOVACORE Pulse — Design Spec (recovered)',
+    author: 'NOVACORE UX team · build AURA-7 · abandoned',
+    body:
+      'Top bar: logo left, navigation right. The nav holds one list of links (Grid, Transit, Comms) laid out in a single row, 16px apart.\n\n' +
+      'Main: a dashboard heading, then three service cards side by side in a 3-column grid with 16px gaps: Grid Monitor, Transit Control, Comms Relay.\n\n' +
+      'Every card: title, one-line description, an Open button. Cards get 16px padding and a 1px cyan (#22e4ff) border. Buttons: cyan background, dark text.\n\n' +
+      'Footer: "Status: online".\n\n[Nyx: the full spec is in SPEC.md inside the project.]',
+  },
+  'm03-login-spec': {
+    id: 'm03-login-spec',
+    title: 'Relay Node Login — Requirements',
+    author: 'Director Elias',
+    body:
+      'One form: email, password, "Log in".\n\n' +
+      '1. Any empty field (spaces count as empty): "Please fill in all fields."\n' +
+      '2. Email must look like name@domain.tld: "Enter a valid email address."\n' +
+      '3. Password at least 8 characters: "Password must be at least 8 characters."\n' +
+      '4. Everything valid: "Access granted. Welcome, <email>."\n\n' +
+      'Show every result on the page, never in a pop-up. The page must not reload when the form is submitted.',
+  },
   'm03-intercept': {
     id: 'm03-intercept',
     title: 'Intercepted Transmission',
@@ -262,25 +432,26 @@ export const CHAPTER1_DOCS: Record<string, GameDocument> = {
     author: 'Nyx',
     body:
       'Most corporate "encryption" I see is lazy.\n\n• Caesar: every letter shifted by the same number. Spaces stay where they are, which is the giveaway.\n' +
-      '• Atbash: the alphabet mirrored (A↔Z, B↔Y).\n• Binary: groups of 8 bits, one per character.\n\nThis one keeps its spaces and word lengths. That is a shift cipher. Find the number.',
+      '• Atbash: the alphabet mirrored (A↔Z, B↔Y).\n• Binary: groups of 8 bits, one per character.\n\nIf a message keeps its spaces and word lengths, it is a shift cipher. Find the number.',
   },
-  'm03-build-tag': {
-    id: 'm03-build-tag',
-    title: 'Mission Board: NOVACORE Notes',
-    author: 'Ghost',
-    body: 'Every NOVACORE header I have seen carries a build tag. This one says AURA-7.\n\nTheir engineers reuse that number in passwords, ports and keys. Lazy, and useful.',
-  },
-  'm04-vault-guide': {
-    id: 'm04-vault-guide',
-    title: "Nyx's Field Notes: The Vault",
-    author: 'Nyx',
-    body: 'Pylons are network nodes. Their routes are scrambled to keep intruders out.\n\nRotate each tile so the path runs from the source corner to the destination corner. No gaps, no dead ends on the route.\n\nIf AURA starts talking to you, do not talk back.',
+  'm04-crash-report': {
+    id: 'm04-crash-report',
+    title: 'Crash Report: Record Inspector',
+    author: 'Nyx · printed 23:58',
+    body:
+      'inspector.js — dies before the first line of output:\n  ReferenceError: totalRecords is not defined\n\n' +
+      'Once that is fixed, expect more. I saw undefined where summaries should be, a lookup that runs off the end of the list, and a "latest record" that is never there.\n\n' +
+      'audit.js — no crash. It reports total usage as "012064031050088075" kWh. That is not a number, Ghost, that is a string.\n\n' +
+      'Rule: fix the first error, run again. Never guess two bugs at once.',
   },
   'm05-brief': {
     id: 'm05-brief',
-    title: 'Archive Brief',
+    title: 'Assignment: Report Manager',
     author: 'Director Elias',
-    body: 'Five documents recovered from a deleted NOVACORE archive. They are laid out around the room.\n\nRead them all. Then answer three questions at the security office terminal and rebuild the order of events at the records cabinet.',
+    body:
+      'Five documents recovered from a deleted NOVACORE archive are laid out around this room. Read them.\n\n' +
+      'Then build the tool we file them in: add a report, list saved reports, delete a report, refuse empty submissions, and keep everything in local storage so nothing is lost when a terminal restarts.\n\n' +
+      'Build it at Nyx\'s tech bench. Report to my terminal when it works.',
   },
   'm05-guardian-memo': {
     id: 'm05-guardian-memo',

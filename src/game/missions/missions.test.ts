@@ -16,7 +16,7 @@ function allEffects(m: MissionDefinition): Effect[] {
   const walk = (list: Effect[]) => {
     for (const e of list) {
       out.push(e)
-      if (e.type === 'puzzle' && e.onSolved) walk(e.onSolved)
+      if ((e.type === 'puzzle' || e.type === 'code') && e.onSolved) walk(e.onSolved)
       if (e.type === 'choice') for (const o of e.options) walk(o.effects)
     }
   }
@@ -39,7 +39,7 @@ const FACILITY_IDS = ['terminal-1', 'terminal-2', 'terminal-3', 'terminal-4', 'c
 
 /**
  * Plays a mission with the engine's rules (first matching script wins, mission scripts before
- * environment defaults) by repeatedly interacting with every station. Puzzles are treated as solved;
+ * environment defaults) by repeatedly interacting with every station. Puzzles and coding challenges are treated as solved;
  * each choice picks option `choiceIndex`. Returns true if every required objective completes.
  */
 function playthrough(m: MissionDefinition, choiceIndex: number, decisions: Record<string, string> = {}): boolean {
@@ -52,7 +52,9 @@ function playthrough(m: MissionDefinition, choiceIndex: number, decisions: Recor
       (c.notDone ?? []).every((d) => !done.has(d)) &&
       (c.flags ?? []).every((f) => flags.has(f)) &&
       (c.notFlags ?? []).every((f) => !flags.has(f)) &&
-      Object.entries(c.decisions ?? {}).every(([k, v]) => decisions[k] === v))
+      Object.entries(c.decisions ?? {}).every(([k, v]) => decisions[k] === v) &&
+      // The simulated player never fails a test run.
+      (c.failedRuns?.min ?? 0) <= 0)
   const complete = (id: string) => {
     if (done.has(id)) return
     done.add(id)
@@ -68,7 +70,7 @@ function playthrough(m: MissionDefinition, choiceIndex: number, decisions: Recor
         if (set.size >= target) complete(e.objective)
       } else if (e.type === 'setFlag') flags.add(e.flag)
       else if (e.type === 'toggleFlag') flags.has(e.flag) ? flags.delete(e.flag) : flags.add(e.flag)
-      else if (e.type === 'puzzle') {
+      else if (e.type === 'puzzle' || e.type === 'code') {
         if (e.objective) complete(e.objective)
         run(e.onSolved ?? [])
       } else if (e.type === 'choice') {
@@ -101,9 +103,11 @@ describe('campaign', () => {
     expect(MISSIONS[19].endings && Object.keys(MISSIONS[19].endings)).toEqual(['liberation', 'shadow', 'rebirth'])
   })
 
-  it('uses all eight puzzle categories', () => {
-    const cats = new Set(MISSIONS.flatMap((m) => Object.values(m.puzzles).map((p) => p.category)))
-    expect([...cats].sort()).toEqual(['ai-simulation', 'cryptography', 'data', 'investigation', 'memory', 'network', 'password', 'pattern'])
+  it('trains every coding track and uses every runtime', () => {
+    const tracks = new Set(MISSIONS.flatMap((m) => Object.values(m.challenges).flatMap((c) => c.tracks)))
+    expect([...tracks].sort()).toEqual(['backend', 'database', 'debugging', 'frontend', 'javascript'])
+    const kinds = new Set(MISSIONS.flatMap((m) => Object.values(m.challenges).map((c) => c.kind)))
+    expect([...kinds].sort()).toEqual(['backend', 'js', 'sql', 'web'])
   })
 })
 
@@ -119,12 +123,27 @@ describe.each(MISSIONS.map((m) => [m.id, m] as const))('%s', (_id, m) => {
         if (e.objective) expect(objIds).toContain(e.objective)
       }
       if (e.type === 'document') expect(DOCUMENTS[e.doc], e.doc).toBeDefined()
+      if (e.type === 'code') {
+        expect(m.challenges[e.challenge], e.challenge).toBeDefined()
+        if (e.objective) expect(objIds).toContain(e.objective)
+      }
     }
     const valid = m.environment === 'hideout' ? HIDEOUT_IDS : FACILITY_IDS
     for (const id of Object.keys(m.interactions)) {
       expect(valid, `station ${id}`).toContain(id)
       if (id.startsWith('evidence-')) expect(m.spawns, `${id} must be spawned`).toContain(id)
     }
+  })
+
+  it('makes coding the core: required objectives come from code, puzzles only fill optional ones', () => {
+    const effects = allEffects(m)
+    const codeObjectives = effects.flatMap((e) => (e.type === 'code' && e.objective ? [e.objective] : []))
+    expect(codeObjectives.length, 'at least one coding objective').toBeGreaterThan(0)
+    for (const id of codeObjectives) expect(m.objectives.find((o) => o.id === id)?.optional, id).toBeFalsy()
+    for (const e of effects) if (e.type === 'puzzle' && e.objective) expect(m.objectives.find((o) => o.id === e.objective)?.optional, 'puzzle ' + e.puzzleId + ' must be optional').toBe(true)
+    const used = new Set(effects.flatMap((e) => (e.type === 'code' ? [e.challenge] : [])))
+    expect(Object.keys(m.challenges).sort()).toEqual([...used].sort())
+    for (const [k, c] of Object.entries(m.challenges)) expect(c.id).toBe(k)
   })
 
   it('can be completed, whichever story choice is made', () => {
@@ -174,36 +193,5 @@ describe.each(MISSIONS.map((m) => [m.id, m] as const))('%s', (_id, m) => {
           break
       }
     }
-  })
-})
-
-describe('data-audit puzzles are internally consistent', () => {
-  it('Mission 6 signal log follows its rules once repaired', () => {
-    const p = MISSIONS[5].puzzles['m06-noise'].config
-    if (p.kind !== 'data-audit') throw new Error()
-    const rows = p.rows.map((r) => [...r])
-    for (const a of p.altered) rows[a.row][a.col] = a.trueValue
-    for (const x of p.missing) rows[x.row][x.col] = x.answer
-    rows.forEach((r, i) => {
-      expect(r[1]).toBe(10 + 3 * i)
-      expect(r[2]).toBe(40)
-      expect(r[3]).toBe((r[1] as number) + (r[2] as number))
-    })
-  })
-
-  it('Mission 11 billing and blackout logs follow their rules once repaired', () => {
-    const bill = MISSIONS[10].puzzles['m11-billing'].config
-    const outs = MISSIONS[10].puzzles['m11-blackouts'].config
-    if (bill.kind !== 'data-audit' || outs.kind !== 'data-audit') throw new Error()
-    const b = bill.rows.map((r) => [...r])
-    for (const a of bill.altered) b[a.row][a.col] = a.trueValue
-    for (const r of b) {
-      expect(r[2]).toBe(r[1])
-      expect(r[3]).toBe(12)
-      expect(r[4]).toBe((r[2] as number) * 12)
-    }
-    const o = outs.rows.map((r) => [...r])
-    for (const x of outs.missing) o[x.row][x.col] = x.answer
-    for (const r of o) expect((r[2] as number) - (r[1] as number)).toBe(r[3])
   })
 })

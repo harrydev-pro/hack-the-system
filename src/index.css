@@ -94,3 +94,26 @@ body,
 input[type='range'] {
   accent-color: #22e4ff;
 }
+
+/* Computer Mode: the IDE powers on just after the camera reaches the monitor. */
+@keyframes ide-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ide-power {
+  0% { transform: scale(0.96, 0.02); filter: brightness(3); }
+  45% { transform: scale(0.98, 0.04); filter: brightness(2.2); }
+  100% { transform: none; filter: none; }
+}
+.ide-boot { animation: ide-fade 0.25s ease-out 0.55s both; }
+.ide-screen { animation: ide-power 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s both; }
+.ide-screen::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ide-boot, .ide-screen { animation: none; }
+}

@@ -5,6 +5,8 @@ import type { GraphicsQuality } from '../../core/types'
 import { box, setColliders } from '../../engine/colliders'
 import { Interactable, Occluder } from '../../engine/Interactable'
 import type { Spawn } from '../../engine/PlayerController'
+import { equipped } from '../../game/progression/cosmetics'
+import { useGame } from '../../state/gameStore'
 import { useMission } from '../../state/missionStore'
 import { B, HitBox, Panel } from '../primitives'
 import { noiseTexture, paperTexture, screenTexture, tileTexture } from '../textures'
@@ -157,6 +159,14 @@ function Paper({ lines, r, size = [0.21, 0.28] }: { lines: string[]; r?: [number
 }
 
 function Workstation({ powered, emergency }: { powered: boolean; emergency: boolean }) {
+  const eq = useGame((g) => g.save?.cosmetics.equipped)
+  const look = {
+    desk: equipped(eq, 'desk').color,
+    light: equipped(eq, 'lighting').color,
+    keyboard: equipped(eq, 'keyboard').color,
+    headphones: equipped(eq, 'headphones').id === 'hp-none' ? null : equipped(eq, 'headphones').color,
+    decoration: equipped(eq, 'decoration').id,
+  }
   const tex = useMemo(() => {
     if (powered)
       return {
@@ -183,12 +193,30 @@ function Workstation({ powered, emergency }: { powered: boolean; emergency: bool
   return (
     <Interactable id="workstation">
       {/* Desk */}
-      <B p={[0, 0.75, -3.4]} s={[2.8, 0.06, 0.9]} c="#1d2028" metal={0.6} rough={0.35} />
+      <B p={[0, 0.75, -3.4]} s={[2.8, 0.06, 0.9]} c={look.desk} metal={0.6} rough={0.35} />
       <B p={[-1.3, 0.37, -3.4]} s={[0.08, 0.74, 0.8]} c="#111" metal={0.8} />
       <B p={[1.3, 0.37, -3.4]} s={[0.08, 0.74, 0.8]} c="#111" metal={0.8} />
-      <B p={[0, 0.785, -3.25]} s={[1.6, 0.01, 0.5]} c="#000" e="#22e4ff" ei={powered ? 0.25 : 0} cast={false} />
+      <B p={[0, 0.785, -3.25]} s={[1.6, 0.01, 0.5]} c="#000" e={look.light} ei={powered ? 0.25 : 0} cast={false} />
+      <B p={[0, 0.72, -2.96]} s={[2.7, 0.015, 0.015]} c="#000" e={look.light} ei={powered ? 2 : 0.2} cast={false} />
       {/* Keyboard */}
-      <B p={[0, 0.8, -3.1]} s={[0.6, 0.025, 0.18]} c="#15161b" e="#ff2bd6" ei={powered ? 0.35 : 0} />
+      <B p={[0, 0.8, -3.1]} s={[0.6, 0.025, 0.18]} c="#15161b" e={look.keyboard} ei={powered ? 0.35 : 0} />
+      {/* Cosmetic upgrades (bought in Workstation Upgrades) */}
+      {look.headphones && (
+        <group position={[0.95, 0.8, -3.2]} rotation={[0, -0.5, 0]}>
+          <B p={[0, 0.09, 0]} s={[0.2, 0.025, 0.04]} c="#111" />
+          <B p={[-0.1, 0.03, 0]} s={[0.05, 0.09, 0.07]} c="#161616" e={look.headphones} ei={0.6} />
+          <B p={[0.1, 0.03, 0]} s={[0.05, 0.09, 0.07]} c="#161616" e={look.headphones} ei={0.6} />
+        </group>
+      )}
+      {look.decoration === 'deco-plant' && (
+        <group position={[-1.05, 0.78, -3.55]}>
+          <B p={[0, 0.07, 0]} s={[0.14, 0.14, 0.14]} c="#2a2a30" />
+          <B p={[0, 0.24, 0]} s={[0.22, 0.22, 0.22]} c="#1f7a3a" rough={0.9} />
+          <B p={[0.05, 0.36, 0.02]} s={[0.12, 0.14, 0.12]} c="#2b9a4c" rough={0.9} />
+        </group>
+      )}
+      {look.decoration === 'deco-sign' && <B p={[0, 2.25, -3.9]} s={[0.9, 0.05, 0.02]} c="#000" e="#ff2bd6" ei={3} cast={false} />}
+      {look.decoration === 'deco-sign' && <B p={[0, 2.45, -3.9]} s={[0.05, 0.4, 0.02]} c="#000" e="#ff2bd6" ei={3} cast={false} />}
       {/* Five screens: three main + two top — Mission 2 clue counts these. */}
       {screen('side', [-0.82, 1.18, -3.6], [0.62, 0.38], [0, 0.35, 0])}
       {screen('main', [0, 1.2, -3.7], [0.9, 0.52])}

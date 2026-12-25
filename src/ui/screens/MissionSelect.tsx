@@ -36,13 +36,20 @@ export function MissionSelect() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="label">
-                          {String(m.number).padStart(2, '0')} · {ENV_NAMES[m.environment]}
+                          {String(m.number).padStart(2, '0')} · {m.location ?? ENV_NAMES[m.environment]}
                         </div>
                         <h3 className="mt-1 font-display text-white">{m.title}</h3>
                       </div>
                       {rec?.completed ? <Stars n={rec.bestStars} size="text-sm" /> : !unlocked && <span className="text-xs text-white/40">🔒</span>}
                     </div>
                     <p className="mt-2 flex-1 text-xs text-white/55">{m.summary}</p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {m.tracks.map((t) => (
+                        <span key={t} className="border border-neon-cyan/25 px-1.5 text-[9px] uppercase tracking-wider text-neon-cyan/80">
+                          {t}
+                        </span>
+                      ))}
+                    </div>
                     <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-white/45">
                       <span>
                         {m.rewards.xp} XP · ¢{m.rewards.credits}

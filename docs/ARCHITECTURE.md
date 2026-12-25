@@ -23,12 +23,15 @@ A mission (`src/game/missions/types.ts`) declares:
 - `effects`:
   - `complete`, and `progress` (counted by unique key)
   - `dialogue`, `document`, `toast`, `workstation`, `sfx`
-  - `puzzle`: optional `objective` to complete and `onSolved` effects
+  - `code`: opens the Phantom IDE on a coding challenge, with optional `objective` and `onSolved` effects. Every required objective in a mission comes from code.
+  - `puzzle`: optional `objective` to complete and `onSolved` effects. Puzzle objectives must be optional (side activities).
   - `setFlag`, `toggleFlag`
   - `choice`: a story decision; see below
 - `spawns`: mission-only props the environment should show (clue notes, `evidence-1..6`, the vault `firewall`).
 - `initialFlags`: flags set at mission start, e.g. `lockdown` or `aura-awake`.
 - `music`: `explore` (default) or `tension`.
+- `challenges`: coding challenge definitions referenced by `code` effects.
+- `tracks`: the coding tracks the mission teaches (frontend, javascript, backend, database, debugging, fullstack).
 - `puzzles`: puzzle definitions referenced by `puzzle` effects.
 - `debriefVariants`: extra debrief lines, added when their condition (usually a past decision) matches.
 - `endings`: Mission 20 only. Maps the `ending` decision to the title and epilogue on the results screen.
@@ -72,7 +75,28 @@ A `choice` effect opens `ui/hud/ChoiceBox.tsx` once any queued dialogue has fini
 3. Put its documents in the same chapter file.
 4. Run `npm test`. `missions.test.ts` checks every reference (objectives, puzzles, documents, station ids, spawned evidence). It then **plays the mission** with the engine's rules, once for each choice option, and checks every puzzle's answer: unique password codes, cipher round-trips, route budgets within 2 moves of the best path, solvable circuits.
 
-## Puzzles
+## Coding challenges and Computer Mode
+
+A `code` effect sets `useMission.code`. Three things react to it:
+
+1. `engine/PlayerController` moves the camera to the workstation's screens over 0.65 s (sit), and moves it back when `code` clears (stand).
+2. `ui/ide/IdeOverlay` opens `state/ideStore` with the challenge. The store loads the saved draft from `services.projects`; read-only files always come from the starter.
+3. `isUiBlocking` stops movement and the mission timer's input.
+
+Pressing **Submit** after all tests pass calls `useMission.finishCode({ failedRuns, hintLevels, quality })`. It completes the objective, runs `onSolved` and saves the project to the portfolio. Standing up calls `closeCode` and keeps the draft.
+
+Runners (`game/code/runners/browser.ts`, behind `CodeRunnerService`):
+
+| Kind | Where it runs | Isolation |
+| --- | --- | --- |
+| `web` | iframe, `sandbox="allow-scripts allow-forms"` (no same-origin) | CSP meta blocks network, forms and frames. `fetch` is a mock API. localStorage is emulated. One fresh iframe per test. |
+| `js` | Web Worker (CommonJS modules) | `fetch`, XHR, WebSocket, indexedDB, caches and importScripts are removed. Loops are guarded by acorn instrumentation (2 s). The whole run has a time budget. |
+| `backend` | as `js`, plus simulated `phantom-server` / `phantom-db` / `phantom-crypto` | Nothing listens on a real port. |
+| `sql` | sql.js (WASM) in a module Worker | Each test builds a fresh DB from `schema.sql`. The result is compared with a hidden reference query. |
+
+Hidden tests show pass/fail only. Errors thrown by the player's own code stay visible. `game/code/quality.ts` gives a 0–100 code review that feeds scoring. See [CODING_CHALLENGES.md](CODING_CHALLENGES.md) for the authoring format. Reference solutions live in `*.solutions.ts` files that only tests import, and `challenges.test.ts` proves each starter fails and each solution passes.
+
+## Puzzles (side activities)
 
 `PuzzleHost` (UI) provides the shared shell: instructions, timer, attempt limit, three hint levels, success/failure screens, and a `PuzzleResult` back to the mission engine.
 
@@ -90,7 +114,9 @@ Kinds: `symbol-match`, `password-logic`, `cipher`, `pipes`, `route`, `sequence`,
 
 | Factor | Effect on score |
 | --- | --- |
-| Mistake | −60 each |
+| Mistake (puzzles) | −60 each |
+| Failed test run (after the first two per challenge) | −35 each, at most −300 |
+| Code quality below 100 | −1.5 per missing point |
 | Hints | −50 / −100 / −200 by level |
 | Over par time | up to −200 |
 | Optional objective | +50 each |
@@ -103,6 +129,7 @@ Stars: ★★★ at 850 or more, ★★ at 600 or more, ★ otherwise.
 | Replay | 20% |
 | No hints | +10% |
 | Accuracy ≥ 90% | +10% |
+| Clean code (quality 100) | +10% |
 | Achievements | their own XP |
 
 ## Audio

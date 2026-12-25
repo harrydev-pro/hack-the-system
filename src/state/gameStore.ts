@@ -3,6 +3,7 @@ import type { SaveData, Settings } from '../core/types'
 import { ACHIEVEMENTS, evaluateAchievements, type Achievement } from '../game/progression/achievements'
 import { getMission } from '../game/missions/catalog'
 import { rankForXp } from '../game/progression/ranks'
+import { cosmeticById } from '../game/progression/cosmetics'
 import { createNewSave } from '../game/progression/saveSchema'
 import type { MissionScore } from '../game/progression/scoring'
 import { services } from '../services'
@@ -18,6 +19,8 @@ export type Screen =
   | 'missions'
   | 'settings'
   | 'achievements'
+  | 'portfolio'
+  | 'upgrades'
   | 'credits'
   | 'playing'
   | 'results'
@@ -30,6 +33,8 @@ export interface MissionOutcome {
   mistakes: number
   hintsUsed: number
   score: MissionScore | null
+  failedRuns?: number
+  solvedChallenges?: string[]
   firstClear: boolean
   newAchievements: Achievement[]
   rankUp: string | null
@@ -60,7 +65,9 @@ interface GameState {
   startMission: (missionId: string) => void
   recordDocument: (docId: string) => void
   recordDecision: (key: string, value: string) => void
-  applyOutcome: (o: Omit<MissionOutcome, 'newAchievements' | 'rankUp' | 'unlocked' | 'firstClear'>, categories: string[], parTimeMs: number) => MissionOutcome
+  buyCosmetic: (id: string) => boolean
+  equipCosmetic: (id: string) => void
+  applyOutcome: (o: Omit<MissionOutcome, 'newAchievements' | 'rankUp' | 'unlocked' | 'firstClear'>, tracks: string[], parTimeMs: number) => MissionOutcome
   persist: () => Promise<void>
 }
 
@@ -116,6 +123,7 @@ export const useGame = create<GameState>((set, get) => ({
 
   deleteProfile: async (id) => {
     await services.saves.delete(id)
+    await services.projects.clearProfile(id)
     if (get().save?.profile.id === id) set({ save: null })
     await get().refreshProfiles()
   },
@@ -125,6 +133,7 @@ export const useGame = create<GameState>((set, get) => ({
     if (!cur) return
     const fresh = createNewSave(cur.profile.callsign)
     fresh.profile = cur.profile
+    await services.projects.clearProfile(cur.profile.id)
     set({ save: fresh })
     await get().persist()
     useUi.getState().pushToast('Progress reset. Your callsign was kept.', 'warn')
@@ -157,7 +166,24 @@ export const useGame = create<GameState>((set, get) => ({
     void get().persist()
   },
 
-  applyOutcome: (o, categories, parTimeMs) => {
+  buyCosmetic: (id) => {
+    const save = get().save
+    const item = cosmeticById(id)
+    if (!save || !item || save.cosmetics.owned.includes(id) || save.credits < item.cost) return false
+    set({ save: { ...save, credits: save.credits - item.cost, cosmetics: { ...save.cosmetics, owned: [...save.cosmetics.owned, id], equipped: { ...save.cosmetics.equipped, [item.slot]: id } } } })
+    void get().persist()
+    return true
+  },
+
+  equipCosmetic: (id) => {
+    const save = get().save
+    const item = cosmeticById(id)
+    if (!save || !item || !save.cosmetics.owned.includes(id)) return
+    set({ save: { ...save, cosmetics: { ...save.cosmetics, equipped: { ...save.cosmetics.equipped, [item.slot]: id } } } })
+    void get().persist()
+  },
+
+  applyOutcome: (o, tracks, parTimeMs) => {
     const prev = get().save!
     const mission = getMission(o.missionId)!
     const rec = prev.missions[o.missionId]
@@ -202,7 +228,7 @@ export const useGame = create<GameState>((set, get) => ({
     const newAchievements = o.success
       ? evaluateAchievements({
           save,
-          lastMission: { missionId: o.missionId, stars: o.score?.stars ?? 0, hintsUsed: o.hintsUsed, timeMs: o.timeMs, parTimeMs, categories },
+          lastMission: { missionId: o.missionId, stars: o.score?.stars ?? 0, hintsUsed: o.hintsUsed, timeMs: o.timeMs, parTimeMs, tracks, failedRuns: o.failedRuns ?? 0 },
         })
       : []
     for (const a of newAchievements) {

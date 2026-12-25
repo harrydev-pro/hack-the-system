@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
-import { Euler, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three'
+import { Box3, Euler, Quaternion, Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three'
 import { services } from '../services'
 import { useGame } from '../state/gameStore'
 import { isUiBlocking, useMission } from '../state/missionStore'
@@ -118,6 +118,50 @@ export function PlayerController({ spawn }: { spawn: Spawn }) {
     [],
   )
 
+  /*
+   * Sit / stand transition for Computer Mode: when a coding challenge opens, the camera glides to
+   * face the workstation's screens; when it closes, it glides back to where the player stood.
+   */
+  const seat = useRef<{ phase: 'none' | 'in' | 'seated' | 'out'; t: number; fromPos: Vector3; fromQuat: Quaternion; toPos: Vector3; toQuat: Quaternion }>({
+    phase: 'none',
+    t: 0,
+    fromPos: new Vector3(),
+    fromQuat: new Quaternion(),
+    toPos: new Vector3(),
+    toQuat: new Quaternion(),
+  })
+  useEffect(
+    () =>
+      useMission.subscribe((s, prev) => {
+        const st = seat.current
+        if (s.code && !prev.code) {
+          const id = s.focus?.id ?? prev.focus?.id
+          const obj = [...interactables].find((o) => o.userData.interactId === id)
+          if (!obj) return
+          const box = new Box3().setFromObject(obj)
+          const center = box.getCenter(new Vector3())
+          const look = new Vector3(center.x, Math.max(1.25, Math.min(1.5, center.y + 0.1)), center.z)
+          const dir = new Vector3(camera.position.x - center.x, 0, camera.position.z - center.z)
+          if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1)
+          dir.normalize()
+          const size = box.getSize(new Vector3())
+          const dist = Math.min(1.6, Math.max(0.9, Math.max(size.x, size.y) * 0.75))
+          st.fromPos.copy(camera.position)
+          st.fromQuat.copy(camera.quaternion)
+          st.toPos.set(center.x + dir.x * dist, look.y, center.z + dir.z * dist)
+          const m = new Euler(0, Math.atan2(-(look.x - st.toPos.x), -(look.z - st.toPos.z)), 0, 'YXZ')
+          st.toQuat.setFromEuler(m)
+          st.phase = 'in'
+          st.t = 0
+          services.audio.playSfx('interact')
+        } else if (!s.code && prev.code && st.phase !== 'none') {
+          st.phase = 'out'
+          st.t = 0
+        }
+      }),
+    [camera],
+  )
+
   const fwd = useRef(new Vector3())
   const right = useRef(new Vector3())
   const euler = useRef(new Euler(0, 0, 0, 'YXZ'))
@@ -127,6 +171,25 @@ export function PlayerController({ spawn }: { spawn: Spawn }) {
     const m = useMission.getState()
     m.tick(dt * 1000)
     const blocked = isUiBlocking(m)
+
+    const st = seat.current
+    if (st.phase !== 'none') {
+      st.t = Math.min(1, st.t + dt / 0.65)
+      const e = st.t < 0.5 ? 2 * st.t * st.t : 1 - Math.pow(-2 * st.t + 2, 2) / 2
+      if (st.phase === 'in' || st.phase === 'seated') {
+        camera.position.lerpVectors(st.fromPos, st.toPos, st.phase === 'seated' ? 1 : e)
+        camera.quaternion.slerpQuaternions(st.fromQuat, st.toQuat, st.phase === 'seated' ? 1 : e)
+        if (st.t >= 1) st.phase = 'seated'
+      } else {
+        camera.position.lerpVectors(st.toPos, st.fromPos, e)
+        camera.quaternion.slerpQuaternions(st.toQuat, st.fromQuat, e)
+        if (st.t >= 1) {
+          st.phase = 'none'
+          camera.position.copy(st.fromPos)
+        }
+      }
+      return
+    }
 
     // Touch look: consume the drag accumulated since the last frame.
     if (touchInput.look.dx || touchInput.look.dy) {

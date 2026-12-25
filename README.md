@@ -1,6 +1,8 @@
 # HACK THE SYSTEM
 
-A 3D first-person cyberpunk puzzle adventure for the browser. Year 2089: you are **Ghost**, a new operative of the Phantom Network, investigating NOVACORE and its AI, **AURA**.
+An immersive 3D first-person coding adventure for the browser. Year 2089: you are **Ghost**, a new developer-operative of the Phantom Network, investigating NOVACORE and its AI, **AURA**. You progress by **writing real HTML, CSS, JavaScript, backend logic and SQL** at in-game workstations. Puzzles are optional side activities.
+
+This build follows **PRD v2.0** (coding adventure).
 
 **Phase 1** is frontend only — no backend, database or accounts. Progress is saved in the browser.
 
@@ -16,15 +18,23 @@ A 3D first-person cyberpunk puzzle adventure for the browser. Year 2089: you are
 | First-person controller (mouse look, WASD, jump, collision, interaction ray) | ✅ Done |
 | Environments: The Hideout, Phantom HQ, Digital Vault, NOVACORE facility, The Core | ✅ Done |
 | Mission engine (objectives, conditions, dialogue, documents, timer, fail/retry) | ✅ Done |
-| Puzzle engine shell (instructions, timer, attempts, 3-level hints, scoring) | ✅ Done |
-| 12 puzzle types covering all 8 categories (see below) | ✅ Done |
-| All 20 missions across 3 chapters, fully playable | ✅ Done |
+| **Phantom IDE** (Computer Mode): CodeMirror 6 editor, multi-file tabs, search/replace, lint, shortcuts, file explorer (create, rename, delete), autosave | ✅ Done |
+| Sandboxed live preview (HTML/CSS/JS in an iframe with a strict CSP), console with file:line links | ✅ Done |
+| Isolated JS / backend runner (Web Worker, network APIs removed, infinite-loop guard, time limits) | ✅ Done |
+| Simulated backend (`phantom-server`, `phantom-db`, `phantom-crypto`), mock API for `fetch`, SQL via sql.js (WASM) | ✅ Done |
+| Automated tests with hidden tests, expected/actual output, code-quality review | ✅ Done |
+| Simulated terminal (ls, cat, mkdir, mv, npm test, node, sql, git log/show/diff) and commit history viewer | ✅ Done |
+| Sit-at-workstation camera transition, in-IDE comms from the team | ✅ Done |
+| 20 coding missions across 3 chapters (frontend, JavaScript, backend, database, debugging, full-stack) | ✅ Done |
+| Puzzle engine and 12 puzzle types, kept as optional side activities | ✅ Done |
 | Command Centre, Mission Select, Results (3 stars), Settings, Achievements, Credits | ✅ Done |
-| XP, credits, 7 ranks, 8 achievements | ✅ Done |
+| XP, credits, 7 ranks, the 12 PRD v2 achievements | ✅ Done |
+| Scoring: tests, time, failed test runs, hints, code quality; 3 stars | ✅ Done |
+| Project portfolio (code and live preview of everything you shipped) | ✅ Done |
 | Phone and tablet support (touch joystick, look, JUMP/USE, rotate prompt, phone graphics defaults) | ✅ Done (tested in mobile emulation, not yet on a real phone) |
 | Original melodic electronic soundtrack, ambience and sound effects — all synthesised live, no audio files | ✅ Done |
 | Story decisions (Missions 13, 18, 20) and three endings: Liberation, Shadow, Rebirth | ✅ Done |
-| Cosmetics shop | 📋 Next (save format already stores cosmetics) |
+| Workstation upgrades: keyboard, monitor/IDE, terminal, lighting, desk, headphones, decorations (cosmetic only) | ✅ Done |
 
 ## Campaign
 
@@ -41,7 +51,27 @@ Mission 5 takes place at Phantom HQ rather than the Hideout, so the archive can 
 - Mission 18: expose, confront or silence Director Elias.
 - Mission 20: the ending, which is Liberation, Shadow or Rebirth.
 
-### Puzzle types
+## Coding gameplay
+
+Walk up to a workstation and press **E**. The camera sits you down at the monitor and the **Phantom IDE** opens:
+
+- **Explorer** (left): the project files. Create, rename and delete files and folders. Files marked 🔒 are read-only.
+- **Editor** (centre): CodeMirror with syntax highlighting, autocomplete, bracket matching and live error marks. **Ctrl+F** find, **Ctrl+H** replace, **Shift+Alt+F** re-indent.
+- **Mission / Preview / History** (right): the brief and requirements, hints, the live sandboxed preview (or SQL result tables), and the project's commit history.
+- **Console / Tests / Terminal** (bottom).
+
+| Action | Keys |
+| --- | --- |
+| Run | Ctrl+Enter |
+| Run tests | Ctrl+Shift+Enter |
+| Save (also autosaves) | Ctrl+S |
+| Stand up | Esc or the STAND UP button |
+
+Pass every test, then **Submit**. Some tests are hidden and check edge cases. Score depends on tests, time, failed test runs (the first two are free), hints and a code-quality review. Your project is saved to the portfolio.
+
+All code runs in the browser sandbox. Previews run in an iframe without same-origin access and with a CSP that blocks network requests. JavaScript runs in a Web Worker with `fetch`, sockets and storage removed. Infinite loops stop after 2 seconds with the line number. The "backend" is a simulation. See [docs/CODING_CHALLENGES.md](docs/CODING_CHALLENGES.md).
+
+### Puzzle types (optional side activities)
 
 | Category | Puzzle types |
 | --- | --- |
@@ -74,7 +104,7 @@ Other scripts:
 | --- | --- |
 | `npm run build` | Type-check and build to `dist/` (static files — host anywhere) |
 | `npm run preview` | Serve the production build locally |
-| `npm test` | Unit tests: puzzle logic, every puzzle answer, and a simulated playthrough of all 20 missions for every story choice |
+| `npm test` | Unit tests: the code sandbox pipeline; every coding challenge (the starter code must fail, the reference solution must pass every test, including hidden ones); puzzle logic; and a simulated playthrough of all 20 missions for every story choice |
 | `npm run typecheck` | TypeScript only |
 
 ## Controls
@@ -112,7 +142,8 @@ Touch controls switch on automatically on touch-screen devices (detected with th
 ## Saves
 
 - Each profile is one IndexedDB record (falls back to LocalStorage). Settings live in LocalStorage.
-- Saves are versioned (`SAVE_VERSION` in `src/game/progression/saveSchema.ts`) and validated on load; corrupt fields are repaired or the save is rejected.
+- Coding projects (drafts) and the portfolio are stored per profile in a separate IndexedDB store (`hack-the-system-projects`). Deleting or resetting a profile clears them.
+- Saves are versioned (`SAVE_VERSION` in `src/game/progression/saveSchema.ts`) and validated on load; corrupt fields are repaired or the save is rejected. Version 2 (PRD v2) migrates v1 saves: mission progress, XP and credits are kept, and achievements are re-earned under the new list.
 - **Local only:** clearing browser data, private windows or switching devices loses progress. The game says so on profile creation.
 
 ## Project structure
@@ -121,23 +152,26 @@ Touch controls switch on automatically on touch-screen devices (detected with th
 src/
   core/types.ts            Shared domain types (no React / Three / storage imports)
   services/                Service interfaces + Phase 1 local implementations
-    interfaces.ts          SaveService, SettingsService, AudioService
-    local/                 IndexedDB saves, LocalStorage settings, Web Audio synth
+    interfaces.ts          SaveService, SettingsService, AudioService, ProjectService, CodeRunnerService
+    local/                 IndexedDB saves + projects, LocalStorage settings, Web Audio synth, browser code runner
     index.ts               Registry — the one place to swap in Phase 2 implementations
   game/                    Pure game logic (unit-testable, no UI)
-    missions/              Mission data (catalog.ts), documents, environment defaults
+    code/                  Coding challenges, sandboxes (web iframe, JS worker, sql.js worker), terminal, quality review
+    missions/              Mission data (catalog.ts, chapter1-3.ts), documents, environment defaults
     puzzles/               Puzzle types + logic (passwordLogic, symbolMatch)
     progression/           Save schema/migrations, ranks, achievements, scoring
-  state/                   Zustand stores: game (profile/screens), mission engine, toasts
+  state/                   Zustand stores: game (profile/screens), mission engine, IDE, toasts
   engine/                  First-person controller, colliders, interactables
   world/                   3D scenes: environments, menu backdrop, procedural textures
-  ui/                      Screens, HUD, workstation OS, puzzle UIs
+  ui/                      Screens, HUD, Phantom IDE, workstation OS, puzzle UIs
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how missions, puzzles and services fit together, and how to add a mission.
 
 ## Phase 2 readiness
 
-Game code only talks to the interfaces in `src/services/interfaces.ts`. Phase 2 adds e.g. an `ApiSaveService` implementing `SaveService` and swaps it in `src/services/index.ts`. Missions and puzzles are plain data, so they can later be served from a backend without code changes.
+Game code only talks to the interfaces in `src/services/interfaces.ts`. Phase 2 adds e.g. an `ApiSaveService` implementing `SaveService` and swaps it in `src/services/index.ts`. Missions, coding challenges and puzzles are plain data, so they can later be served from a backend without code changes.
+
+Coding challenges are validated in the browser by `CodeRunnerService`. Phase 2 can swap in a server-side validator behind the same interface.
 
 Not in Phase 1 (by design): backend, database, online accounts, cloud saves, admin dashboard, leaderboards, multiplayer, server-side reward validation.
