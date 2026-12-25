@@ -422,8 +422,11 @@ function RecordsShelf({ note }: { note: boolean }) {
         ))}
       </Interactable>
       {note && (
-        <Interactable id="note-3" position={[-2.4, 1.85, 3.72]}>
-          <Paper lines={['RULE III', '3rd=(1+2)%10']} r={[-Math.PI / 2, 0, Math.PI]} size={[0.18, 0.22]} />
+        // Tucked against the top row of books at eye height, facing the room. (It used to lie flat on
+        // top of the shelf, above eye level, where the interaction ray could never hit it.)
+        <Interactable id="note-3" position={[-2.55, 1.42, 3.45]}>
+          <Paper lines={['RULE III', '3rd=(1+2)%10']} r={[0, Math.PI, 0.06]} size={[0.18, 0.22]} />
+          <HitBox p={[0, 0, 0.02]} s={[0.34, 0.38, 0.08]} />
         </Interactable>
       )}
     </group>
