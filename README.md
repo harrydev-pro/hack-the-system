@@ -117,6 +117,10 @@ Other scripts:
 | Interact | E |
 | Pause | Esc |
 | Advance dialogue | Click / Enter / Space |
+| Scroll a letter / document | Mouse wheel, ↑ ↓ (or W S), Page Up / Page Down, Space |
+| Close a letter / document | E / Enter / Esc, or the Close button |
+
+**Letters and documents** you pick up in the world always fit on screen. The author, title and Close button stay in place and only the text scrolls, with a visible scrollbar and a "Scroll for more ▾" cue while there is more below. Each letter opens at the top.
 
 Movement, jump and interact keys can be rebound in **Settings**.
 
@@ -132,10 +136,12 @@ Touch controls switch on automatically on touch-screen devices (detected with th
 | Interact | USE button (lights up when something is in reach) |
 | Pause | ❚❚ button (top centre) |
 | Advance dialogue | Tap |
+| Read a long letter / document | Swipe up and down on the text |
 
 - Missions play in **landscape**; in portrait the game pauses and asks you to rotate.
 - On first launch a touch device starts on **Low** graphics, FOV 80 and look sensitivity 1.4 (change them in Settings).
 - Puzzles are laid out for a 360px-tall landscape phone. Grid puzzles (memory pairs, pipes, routes) size themselves from the screen height, and route and logic gates put their controls beside the board. Cipher, timeline and data-audit puzzles scroll slightly on the smallest phones.
+- **Nothing is cut off at the top on short screens.** Screens and pop-ups that are taller than the phone (mission results, pause menu, story decisions, puzzles, main menu, boot screen, dialogue) scroll from their top instead of being centred past the edge of the screen. The outer layer is the scroll container and the card centres itself with auto margins (`m-auto`), so it still sits in the middle when it fits. Letters keep their title and Close button on screen and scroll only the text.
 - Menus compact for short landscape screens (Tailwind `short:` breakpoint, max-height 500px), and the HUD moves the equipment bar up out of the way of the buttons.
 - To test on your phone, run `npm run dev -- --host` and open the Network URL on a phone on the same Wi-Fi.
 

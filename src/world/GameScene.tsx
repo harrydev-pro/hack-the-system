@@ -1,5 +1,5 @@
 import { Canvas, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, type ComponentType } from 'react'
+import { Suspense, useEffect, type ComponentType, useState } from 'react'
 import { ACESFilmicToneMapping, Color, FogExp2 } from 'three'
 import type { EnvironmentId, GraphicsQuality } from '../core/types'
 import { PlayerController, type Spawn } from '../engine/PlayerController'
@@ -45,6 +45,28 @@ export function GameScene() {
   const dpr: [number, number] = quality === 'low' ? [0.75, 1] : quality === 'medium' ? [1, 1.25] : [1, 2]
   const music = useMission((s) => s.mission?.music ?? 'explore')
   const entry = env ? ENVIRONMENTS[env] : undefined
+  // While the player sits at the IDE the screen is covered, so stop rendering the world
+  // (after the sit-down camera move finishes) to give the code sandboxes the CPU.
+  const coding = useMission((s) => s.code !== null)
+  const [paused, setPaused] = useState(false)
+  useEffect(() => {
+    if (!coding) return setPaused(false)
+    let iv: ReturnType<typeof setInterval> | undefined
+    const t = setTimeout(() => {
+      setPaused(true)
+      // The mission clock normally advances in the render loop; keep it running while paused.
+      let last = performance.now()
+      iv = setInterval(() => {
+        const now = performance.now()
+        useMission.getState().tick(Math.min(now - last, 1000))
+        last = now
+      }, 250)
+    }, 1200)
+    return () => {
+      clearTimeout(t)
+      clearInterval(iv)
+    }
+  }, [coding])
 
   useEffect(() => {
     services.audio.startAmbience(env ?? 'hideout')
@@ -57,6 +79,7 @@ export function GameScene() {
 
   return (
     <Canvas
+      frameloop={paused ? 'never' : 'always'}
       shadows={quality === 'high'}
       dpr={dpr}
       gl={{ antialias: quality !== 'low', powerPreference: 'high-performance' }}

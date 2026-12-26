@@ -51,8 +51,9 @@ export function BootScreen() {
   }, [webgl, shown, go])
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center px-6 pb-8">
-      <div className="w-full max-w-xl font-mono text-xs text-neon-green/80 sm:text-sm short:text-[10px] short:leading-tight">
+    // Scrolls rather than clipping the top on short screens; auto margins centre the column when it fits.
+    <div className="flex h-full w-full flex-col items-center overflow-y-auto px-6 py-4">
+      <div className="mt-auto w-full max-w-xl font-mono text-xs text-neon-green/80 sm:text-sm short:text-[10px] short:leading-tight">
         {LINES.slice(0, shown).map((l) => (
           <div key={l}>{l}</div>
         ))}
@@ -71,7 +72,7 @@ export function BootScreen() {
           <p className="rise mt-12 animate-pulse font-display text-sm tracking-[0.35em] text-neon-cyan short:mt-5">{touch ? 'TAP TO START' : 'CLICK OR PRESS ENTER'}</p>
         )
       )}
-      <p className="absolute bottom-4 px-4 text-center text-[10px] text-white/30 short:bottom-2">
+      <p className="mt-auto shrink-0 px-4 pt-6 text-center text-[10px] text-white/30 short:pt-3">
         All hacking in this game is fictional simulation. It never touches real networks, accounts or devices.
       </p>
     </div>

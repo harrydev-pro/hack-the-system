@@ -28,8 +28,8 @@ export function ChoiceBox() {
   if (!choice || talking) return null
 
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md short:p-2">
-      <div className="panel rise w-full max-w-2xl p-5 sm:p-6 short:p-3">
+    <div className="absolute inset-0 z-30 flex overflow-y-auto overscroll-contain bg-black/80 p-4 backdrop-blur-md short:p-2">
+      <div className="panel rise m-auto w-full max-w-2xl p-5 sm:p-6 short:p-3">
         <div className="label">Decision · this changes the story</div>
         <h2 className="mt-1 font-display text-lg font-bold leading-snug tracking-wider text-white sm:text-xl short:text-base">{choice.prompt}</h2>
         <div className="mt-4 grid gap-2 short:mt-2">

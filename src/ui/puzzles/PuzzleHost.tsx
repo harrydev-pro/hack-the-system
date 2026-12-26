@@ -107,8 +107,8 @@ function PuzzleRun({ def }: { def: PuzzleDefinition }) {
   const timeLeft = def.timeLimitSec ? def.timeLimitSec * 1000 - elapsed : null
 
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-md sm:p-6 short:items-start short:p-1">
-      <div className="panel rise flex w-full max-w-3xl flex-col p-5 sm:p-6 short:px-3 short:py-2">
+    <div className="absolute inset-0 z-20 flex overflow-y-auto overscroll-contain bg-black/75 p-3 backdrop-blur-md sm:p-6 short:p-1">
+      <div className="panel rise m-auto flex w-full max-w-3xl flex-col p-5 sm:p-6 short:px-3 short:py-2">
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-neon-cyan/20 pb-3 short:items-center short:pb-1">
           <div>
             <div className="label short:hidden">

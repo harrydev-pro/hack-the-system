@@ -146,7 +146,14 @@ function runOneWebTest(ch: CodeChallenge, files: ProjectFiles, index: number, on
       if (ev.data.type === 'console' && ev.data.entry.level === 'error') onConsole(ev.data.entry)
       if (ev.data.type === 'test-result') done(ev.data.result)
     }
-    const timer = setTimeout(() => done({ name: t.name, passed: false, hidden: !!t.hidden, message: 'Timed out — the page froze or never finished loading' }), 6000)
+    const timeout = (message: string) => () => done({ name: t.name, passed: false, hidden: !!t.hidden, message })
+    // Loading time depends on the machine, not the player's code, so it gets a generous cap;
+    // the 6 s budget for the test itself starts once the page has loaded.
+    let timer = setTimeout(timeout('Timed out — the page never finished loading'), 20000)
+    frame.addEventListener('load', () => {
+      clearTimeout(timer)
+      timer = setTimeout(timeout('Timed out — the page froze (an infinite loop or a promise that never settles?)'), 6000)
+    })
     window.addEventListener('message', onMsg)
     frame.srcdoc = doc
     document.body.appendChild(frame)
@@ -158,17 +165,23 @@ async function runWebTests(ch: CodeChallenge, files: ProjectFiles, hooks: RunHoo
   const consoleOut: ConsoleEntry[] = [...syntaxCheck(files), ...htmlWarnings(files)]
   consoleOut.forEach((e) => hooks.onConsole?.(e))
   const seen = new Set(consoleOut.map((e) => e.text))
-  const tests: TestResult[] = []
-  for (let i = 0; i < ch.tests.length; i++) {
-    const r = await runOneWebTest(ch, files, i, (e) => {
-      if (seen.has(e.text)) return
-      seen.add(e.text)
-      consoleOut.push(e)
-      hooks.onConsole?.(e)
-    })
-    tests.push(r)
-    hooks.onTest?.(r, i)
+  const tests: TestResult[] = new Array(ch.tests.length)
+  // Each test gets its own fresh page; run a few at once to keep the wait short.
+  let next = 0
+  const worker = async () => {
+    while (next < ch.tests.length) {
+      const i = next++
+      const r = await runOneWebTest(ch, files, i, (e) => {
+        if (seen.has(e.text)) return
+        seen.add(e.text)
+        consoleOut.push(e)
+        hooks.onConsole?.(e)
+      })
+      tests[i] = r
+      hooks.onTest?.(r, i)
+    }
   }
+  await Promise.all(Array.from({ length: Math.min(3, ch.tests.length) }, worker))
   return { ok: tests.every((t) => t.passed), console: consoleOut, tests, durationMs: performance.now() - started }
 }
 

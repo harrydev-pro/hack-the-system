@@ -119,7 +119,9 @@ function Terminal() {
   const [lines, setLines] = useState<string[]>(['Phantom relay shell 2.1 — type "help"'])
   const [input, setInput] = useState('')
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [lines])
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [lines])
 
   const exec = (raw: string) => {
     const cmd = raw.trim().toLowerCase()

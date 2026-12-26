@@ -262,7 +262,9 @@ const LEVEL: Record<ConsoleEntry['level'], string> = {
 export function ConsolePanel() {
   const entries = useIde((s) => s.console)
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [entries])
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [entries])
   return (
     <div className="h-full overflow-y-auto px-3 py-2 font-mono text-[12px]" role="log" aria-label="Console">
       {entries.length === 0 && <div className="text-white/30">Console output appears here. Press Run (Ctrl+Enter).</div>}
@@ -392,7 +394,9 @@ export function TerminalPanel() {
   const [hi, setHi] = useState(-1)
   const end = useRef<HTMLDivElement>(null)
   const inp = useRef<HTMLInputElement>(null)
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [lines])
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [lines])
   const color = { in: 'text-white', out: 'text-[color:var(--term-color,#3dff9a)]', err: 'text-neon-red', sys: 'text-neon-cyan/70' }
   return (
     <div className="flex h-full flex-col bg-black/50 font-mono text-[12px]" onClick={() => inp.current?.focus()}>

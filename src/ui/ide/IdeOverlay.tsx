@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import { equipped } from '../../game/progression/cosmetics'
 import { services } from '../../services'
 import { useGame } from '../../state/gameStore'
@@ -46,7 +46,40 @@ export function IdeOverlay() {
   }, [code, mission])
 
   if (!code || !challenge || challenge.id !== code.challengeId) return null
-  return <Ide objective={code.objective ? mission?.objectives.find((o) => o.id === code.objective)?.text : undefined} />
+  return (
+    <IdeErrorBoundary>
+      <Ide objective={code.objective ? mission?.objectives.find((o) => o.id === code.objective)?.text : undefined} />
+    </IdeErrorBoundary>
+  )
+}
+
+/** Keeps an IDE crash from blanking the whole game: the player can stand up and carry on. */
+class IdeErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null }
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+  render() {
+    if (!this.state.error) return this.props.children
+    return (
+      <div className="absolute inset-0 z-20 flex overflow-y-auto bg-black/85 p-6" role="alert">
+        <div className="panel m-auto max-w-md p-5 text-sm text-white/80">
+          <div className="font-display tracking-widest text-neon-red">IDE ERROR</div>
+          <p className="mt-2">The editor hit an unexpected error. Your code is saved locally.</p>
+          <pre className="mt-2 whitespace-pre-wrap text-[11px] text-white/50">{this.state.error.message}</pre>
+          <button
+            className="mt-4 border border-white/30 px-3 py-1.5 font-display text-xs tracking-widest hover:bg-white/10"
+            onClick={() => {
+              this.setState({ error: null })
+              useMission.getState().closeCode()
+            }}
+          >
+            STAND UP
+          </button>
+        </div>
+      </div>
+    )
+  }
 }
 
 function Ide({ objective }: { objective?: string }) {
@@ -68,7 +101,14 @@ function Ide({ objective }: { objective?: string }) {
   const ide = useIde.getState
   const active = useIde((s) => s.active)
   // Compact layout: opening a file from the explorer jumps to the editor.
-  useEffect(() => setPane((p) => (p === 'files' ? 'code' : p)), [active])
+  useEffect(() => {
+    setPane((p) => (p === 'files' ? 'code' : p))
+  }, [active])
+  // Compact layout: show the output of Run (preview / console) and Test (results) straight away.
+  useEffect(() => {
+    if (running === 'test') setPane('bottom')
+    else if (running === 'run') setPane(ch.kind === 'web' || ch.kind === 'sql' ? 'side' : 'bottom')
+  }, [running, ch.kind])
 
   /* ── challenge comms (open / first-fail / pass / after:N) ── */
   useEffect(() => {

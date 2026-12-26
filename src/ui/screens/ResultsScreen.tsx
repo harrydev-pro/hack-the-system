@@ -25,8 +25,8 @@ export function ResultsScreen() {
   const ending = o.success && m.endings ? m.endings[save?.decisions['ending'] ?? ''] : undefined
 
   return (
-    <div className="flex h-full w-full items-center justify-center overflow-y-auto px-4 py-8">
-      <div className="panel rise w-full max-w-2xl p-6 sm:p-8">
+    <div className="flex h-full w-full overflow-y-auto overscroll-contain px-4 py-8 short:py-3">
+      <div className="panel rise m-auto w-full max-w-2xl p-6 sm:p-8 short:p-4">
         <div className="label">
           Mission {String(m.number).padStart(2, '0')} · {m.title}
         </div>

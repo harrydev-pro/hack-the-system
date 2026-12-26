@@ -6,9 +6,9 @@ export function MainMenu() {
   const canContinue = !!save || profiles.length > 0
 
   return (
-    <div className="flex h-full w-full items-center overflow-y-auto px-6 py-6 sm:px-16 short:py-3">
+    <div className="flex h-full w-full overflow-y-auto overscroll-contain px-6 py-6 sm:px-16 short:py-3">
       {/* Phones in landscape: title and menu side by side so everything fits on one short screen. */}
-      <div className="rise w-full max-w-md short:grid short:max-w-3xl short:grid-cols-2 short:items-center short:gap-8">
+      <div className="rise my-auto w-full max-w-md short:grid short:max-w-3xl short:grid-cols-2 short:items-center short:gap-8">
         <div>
           <div className="label mb-2 short:mb-1">Neo-Lattice · 2089</div>
           <h1 className="glitch font-display text-5xl font-black leading-none tracking-[0.12em] text-white sm:text-7xl short:text-4xl">

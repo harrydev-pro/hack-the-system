@@ -55,7 +55,7 @@ export function DialogueBox() {
           <div className="glitch mt-2 font-display text-3xl font-black tracking-[0.2em] text-white sm:text-5xl">{useMission.getState().mission?.title}</div>
         </div>
       )}
-      <div className="panel rise w-full max-w-3xl cursor-pointer p-5" style={{ borderColor: `${sp.color}66` }} role="dialog" aria-live="polite">
+      <div className="panel rise max-h-full w-full max-w-3xl cursor-pointer overflow-y-auto overscroll-contain p-5 short:p-3" style={{ borderColor: `${sp.color}66` }} role="dialog" aria-live="polite">
         <div className="mb-2 flex items-baseline gap-3">
           <span className="font-display text-sm font-bold tracking-[0.2em]" style={{ color: sp.color }}>
             {sp.name}

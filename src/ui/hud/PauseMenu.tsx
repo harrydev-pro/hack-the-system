@@ -24,8 +24,8 @@ export function PauseMenu() {
   }
 
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-      <div className="panel rise w-full max-w-sm p-6">
+    <div className="absolute inset-0 z-30 flex overflow-y-auto overscroll-contain bg-black/70 p-4 backdrop-blur-sm short:p-2">
+      <div className="panel rise m-auto w-full max-w-sm p-6 short:p-4">
         <div className="label">Mission {mission.number} · paused</div>
         <h2 className="glitch mt-1 font-display text-3xl font-black tracking-[0.2em] text-white">PAUSED</h2>
         {confirm ? (
